@@ -82,6 +82,13 @@ jobs:
           su builder -c "git config --global --add safe.directory '*' && cd /tmp/arch && makepkg --noconfirm"
       - name: namcap
         run: namcap /tmp/arch/PKGBUILD
+      # The package built from this commit is the one released: on a tag,
+      # check-arch above pins pkgver/_tag to it.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mpd2mpris-arch
+          path: /tmp/arch/*.pkg.tar.zst
+          if-no-files-found: error
 
   deb:
     runs-on: ubuntu-latest
@@ -157,10 +164,15 @@ jobs:
         with:
           name: mpd2mpris-dist
           path: dist/
+      - uses: actions/download-artifact@v8
+        with:
+          name: mpd2mpris-arch
+          path: dist/
       - uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/*.deb
+            dist/*.pkg.tar.zst
             dist/*.tar.gz
             dist/*.whl
           generate_release_notes: true
