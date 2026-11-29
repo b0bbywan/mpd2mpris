@@ -216,7 +216,9 @@ dependencies come from Arch's official repositories:
 cd packaging/arch && makepkg -si
 ```
 
-It is not published on the AUR. CI builds it from each commit.
+It is not published on the AUR. CI builds it from each commit, and
+tagged releases attach the resulting `mpd2mpris-X.Y.Z-1-any.pkg.tar.zst`,
+installable with `pacman -U`.
 
 # Cover art
 
