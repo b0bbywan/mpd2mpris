@@ -909,7 +909,8 @@ def test_sync_tracklist_icy_title_change_emits_metadata_changed() -> None:
     )
     (tid, meta), _ = bridge.tracklist.emit_track_metadata_changed.call_args
     assert tid == "/org/mpris/MediaPlayer2/Track/1"
-    assert meta["xesam:title"].value == "New - Song"
+    assert meta["xesam:title"].value == "Song"
+    assert meta["xesam:artist"].value == ["New"]
 
 
 # --- _refresh_tracklist ------------------------------------------------------
