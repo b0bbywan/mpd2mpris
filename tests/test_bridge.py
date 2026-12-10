@@ -250,6 +250,7 @@ def _apply_bridge() -> MpdMprisBridge:
     bridge.url_handlers = ["http://"]
     bridge.player = MagicMock()
     bridge.playlists = MagicMock()
+    bridge.split_icy_title = False
     bridge._last_base = {}
     bridge._art = None
     bridge._cover_task = None
@@ -830,6 +831,7 @@ def _tracklist_bridge(*, queue: list[dict] | None = None):
     bridge.tracklist = MagicMock()
     bridge._queue = queue if queue is not None else []
     bridge._queue_version = None
+    bridge.split_icy_title = False
     return bridge
 
 
@@ -911,6 +913,20 @@ def test_sync_tracklist_icy_title_change_emits_metadata_changed() -> None:
     assert tid == "/org/mpris/MediaPlayer2/Track/1"
     assert meta["xesam:title"].value == "New - Song"
 
+def test_sync_tracklist_icy_title_change_emits_metadata_changed_with_split_title() -> None:
+    bridge = _tracklist_bridge(
+        queue=[{"id": "1", "file": "http://r/x.mp3", "title": "Old - Song", "pos": "0"}],
+    )
+    bridge.split_icy_title = True
+    bridge._sync_tracklist(
+        [{"id": "1", "file": "http://r/x.mp3", "title": "New - Song", "pos": "0"}],
+        {},
+    )
+    (tid, meta), _ = bridge.tracklist.emit_track_metadata_changed.call_args
+    assert tid == "/org/mpris/MediaPlayer2/Track/1"
+    assert meta["xesam:title"].value == "Song"
+    assert meta["xesam:artist"].value == ["New"]
+
 
 # --- _refresh_tracklist ------------------------------------------------------
 
@@ -991,6 +1007,7 @@ def _tracklist_callback_bridge(client, *, queue: list[dict] | None = None):
     bridge.music_dir = Path("/srv/music")
     bridge.url_handlers = ["http://"]
     bridge._queue = queue if queue is not None else []
+    bridge.split_icy_title = False
     return bridge
 
 
