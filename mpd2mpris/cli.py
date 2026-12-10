@@ -157,7 +157,7 @@ def _resolve_mympd_uri(cfg: configparser.ConfigParser) -> str | None:
         return None
     return raw
 
-def _resolve_split_icy_title(cfg: configparser.ConfigParser) -> str | None:
+def _resolve_split_icy_title(cfg: configparser.ConfigParser) -> bool:
     return cfg.getboolean("Webradios", "split_icy_title", fallback = False)
 
 def build_bridge_config(

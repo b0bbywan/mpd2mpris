@@ -255,7 +255,7 @@ def mpd_to_mpris(
     song: dict,
     music_dir: Path | None = None,
     url_handlers: Iterable[str] = DEFAULT_URL_HANDLERS,
-    split_icy_title: Bool = False
+    split_icy_title: bool = False
 ) -> dict[str, Variant]:
     """Translate ``song`` (the dict returned by ``MPD.currentsong()``)
     to an MPRIS Metadata dict with ``Variant``-wrapped values.

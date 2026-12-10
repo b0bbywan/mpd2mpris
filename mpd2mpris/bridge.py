@@ -85,7 +85,7 @@ class BridgeConfig:
     cover: CoverFinderConfig
     cdprev: bool
     no_reconnect: bool
-    split_icy_title: bool | None
+    split_icy_title: bool
 
 
 # --- Bridge-local helpers -------------------------------------------------
@@ -220,8 +220,7 @@ class MpdMprisBridge:
         self.url_handlers: list[str] = list(DEFAULT_URL_HANDLERS)
 
         # Split ICY title tag into track artist and name xesam fields
-        # It is optional in the config but we default false
-        self.split_icy_title = config.split_icy_title or False
+        self.split_icy_title = config.split_icy_title
 
         # Strong-ref fire-and-forget tasks so the loop's weak refs don't
         # let them be GC'd mid-execution (asyncio docs explicitly warn).
