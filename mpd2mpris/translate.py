@@ -255,6 +255,7 @@ def mpd_to_mpris(
     song: dict,
     music_dir: Path | None = None,
     url_handlers: Iterable[str] = DEFAULT_URL_HANDLERS,
+    split_icy_title: Bool = False
 ) -> dict[str, Variant]:
     """Translate ``song`` (the dict returned by ``MPD.currentsong()``)
     to an MPRIS Metadata dict with ``Variant``-wrapped values.
@@ -351,7 +352,8 @@ def mpd_to_mpris(
     # the url is a stream: use split to get the separate fields and assign them
     # accordingly.
     if (
-        "title" in song
+        split_icy_title
+        and "title" in song
         and url.startswith("http")
         and "xesam:artist" not in out
         and (title := first(song["title"]))

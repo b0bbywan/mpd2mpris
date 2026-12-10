@@ -85,6 +85,7 @@ class BridgeConfig:
     cover: CoverFinderConfig
     cdprev: bool
     no_reconnect: bool
+    split_icy_title: bool | None
 
 
 # --- Bridge-local helpers -------------------------------------------------
@@ -217,6 +218,10 @@ class MpdMprisBridge:
             logger.info("music library: %s", self.music_dir)
 
         self.url_handlers: list[str] = list(DEFAULT_URL_HANDLERS)
+
+        # Split ICY title tag into track artist and name xesam fields
+        # It is optional in the config but we default false
+        self.split_icy_title = config.split_icy_title or False
 
         # Strong-ref fire-and-forget tasks so the loop's weak refs don't
         # let them be GC'd mid-execution (asyncio docs explicitly warn).
@@ -444,7 +449,7 @@ class MpdMprisBridge:
         # omitted, per spec ("can be left out ... considered invalid").
         by_path = {track_id(s["id"]): s for s in self._queue if "id" in s}
         return [
-            mpd_to_mpris(by_path[tid], self.music_dir, self.url_handlers)
+            mpd_to_mpris(by_path[tid], self.music_dir, self.url_handlers, self.split_icy_title)
             for tid in trackids
             if tid in by_path
         ]
@@ -654,7 +659,7 @@ class MpdMprisBridge:
         # Cover-free Metadata first (cover resolved off the critical path);
         # same tags → no re-emit. Carry artUrl across, but drop it on a real
         # song change so a fresh cover replaces it.
-        base = mpd_to_mpris(song, self.music_dir, self.url_handlers)
+        base = mpd_to_mpris(song, self.music_dir, self.url_handlers, self.split_icy_title)
         if base == self._last_base:
             return
         self._last_base = base
@@ -703,7 +708,7 @@ class MpdMprisBridge:
         by_id = {first(s["id"]): s for s in queue if "id" in s}
         for sid, after in added:
             self.tracklist.emit_track_added(
-                mpd_to_mpris(by_id[sid], self.music_dir, self.url_handlers),
+                mpd_to_mpris(by_id[sid], self.music_dir, self.url_handlers, self.split_icy_title),
                 track_id(after) if after is not None else NO_TRACK,
             )
         old_by_id = {first(s["id"]): s for s in old_queue if "id" in s}
@@ -715,7 +720,7 @@ class MpdMprisBridge:
             if _strip_pos(song) != _strip_pos(old_song):
                 self.tracklist.emit_track_metadata_changed(
                     track_id(sid),
-                    mpd_to_mpris(song, self.music_dir, self.url_handlers),
+                    mpd_to_mpris(song, self.music_dir, self.url_handlers, self.split_icy_title),
                 )
 
     def _reset_tracklist_state(self) -> None:
