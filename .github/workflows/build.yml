@@ -149,34 +149,19 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # The mpd2mpris-* artifacts hold exactly the release assets: the .deb, the
+  # Arch package, the sdist and the wheel.
   release:
+    name: Release and reindex
     needs: [lint, test-distro, test-arch, deb, build]
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
     permissions:
       contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: mpd2mpris-deb
-          path: dist/
-      - uses: actions/download-artifact@v8
-        with:
-          name: mpd2mpris-dist
-          path: dist/
-      - uses: actions/download-artifact@v8
-        with:
-          name: mpd2mpris-arch
-          path: dist/
-      - uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            dist/*.deb
-            dist/*.pkg.tar.zst
-            dist/*.tar.gz
-            dist/*.whl
-          generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') }}
+    uses: b0bbywan/odio-ci/.github/workflows/release.yml@v1.3.0
+    with:
+      artifact_pattern: 'mpd2mpris-*'
+    secrets:
+      apt_repo_token: ${{ secrets.APT_REPO_TOKEN }}
 
   publish-to-testpypi:
     name: Publish to TestPyPI
@@ -218,15 +203,3 @@ jobs:
           name: mpd2mpris-dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
-
-  notify-apt-repo:
-    needs: release
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: peter-evans/repository-dispatch@v4
-        with:
-          token: ${{ secrets.APT_REPO_TOKEN }}
-          repository: b0bbywan/odio-apt-repo
-          event-type: release-published
-          client-payload: '{"repo": "${{ github.repository }}", "tag": "${{ github.ref_name }}"}'
