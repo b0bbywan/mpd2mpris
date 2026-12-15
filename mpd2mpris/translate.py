@@ -255,6 +255,7 @@ def mpd_to_mpris(
     song: dict,
     music_dir: Path | None = None,
     url_handlers: Iterable[str] = DEFAULT_URL_HANDLERS,
+    split_icy_title: bool = False
 ) -> dict[str, Variant]:
     """Translate ``song`` (the dict returned by ``MPD.currentsong()``)
     to an MPRIS Metadata dict with ``Variant``-wrapped values.
@@ -331,6 +332,11 @@ def mpd_to_mpris(
         if n is not None:
             setv("xesam:discNumber", "i", n)
 
+    # --- url ----------------------------------------------------------
+    url = song_url(song, music_dir, url_handlers)
+    if url:
+        setv("xesam:url", "s", url)
+
     # --- stream-style metadata fallback -------------------------------
     # Some streams (web radio) only set ``name`` and ``title``: derive
     # an album/title from ``name`` so MPRIS clients have something to
@@ -341,9 +347,20 @@ def mpd_to_mpris(
         elif "xesam:album" not in out:
             setv("xesam:album", "s", first(song["name"]))
 
-    # --- url ----------------------------------------------------------
-    url = song_url(song, music_dir, url_handlers)
-    if url:
-        setv("xesam:url", "s", url)
+    # In addition, sometimes only ``title`` is populated and contains the track
+    # name and artist. If this is the case and ``artist`` is not present, and
+    # the url is a stream: use split to get the separate fields and assign them
+    # accordingly.
+    if (
+        split_icy_title
+        and "title" in song
+        and url.startswith("http")
+        and "xesam:artist" not in out
+        and (title := first(song["title"]))
+        and " - " in title
+    ):
+        artist, title = title.split(" - ", 1)
+        setv("xesam:artist", "as", [artist])
+        setv("xesam:title", "s", title)
 
     return out
