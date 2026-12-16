@@ -29,6 +29,7 @@ logger = logging.getLogger("mpd2mpris")
 
 BUS_CONNECT_TIMEOUT = 10.0
 
+
 def _config_paths() -> list[Path]:
     """Default config search path, resolved at call time so ``XDG_CONFIG_HOME``
     is honoured live (the user's ``~/.config`` first, the system file next).
@@ -66,27 +67,15 @@ def read_config(path: str | Path | None = None) -> configparser.ConfigParser:
     return cfg
 
 
-def _resolve_endpoint(
-    cfg: configparser.ConfigParser, args: argparse.Namespace
-) -> tuple[str, int, str | None]:
+def _resolve_endpoint(cfg: configparser.ConfigParser, args: argparse.Namespace) -> tuple[str, int, str | None]:
     """Pick (host, port, password) from CLI args → config → env → defaults."""
-    host = (
-        args.host
-        or cfg.get("Connection", "host", fallback=None)
-        or os.environ.get("MPD_HOST")
-        or "localhost"
-    )
+    host = args.host or cfg.get("Connection", "host", fallback=None) or os.environ.get("MPD_HOST") or "localhost"
     password: str | None = cfg.get("Connection", "password", fallback=None) or None
     if "@" in host:
         # ``password@host`` shorthand matches the original mpDris2.
         password, host = host.rsplit("@", 1)
 
-    port_raw = (
-        args.port
-        or cfg.get("Connection", "port", fallback=None)
-        or os.environ.get("MPD_PORT")
-        or 6600
-    )
+    port_raw = args.port or cfg.get("Connection", "port", fallback=None) or os.environ.get("MPD_PORT") or 6600
     try:
         port = int(port_raw)
     except (TypeError, ValueError):
@@ -116,7 +105,8 @@ def _resolve_music_dir(
     path = Path(raw.removeprefix("file://")).expanduser()
     if not path.is_absolute():
         logger.warning(
-            "music_dir %r must be a local absolute path; ignoring", raw,
+            "music_dir %r must be a local absolute path; ignoring",
+            raw,
         )
         return None
     return path
@@ -159,7 +149,8 @@ def _resolve_mympd_uri(cfg: configparser.ConfigParser) -> str | None:
 
 
 def build_bridge_config(
-    cfg: configparser.ConfigParser, args: argparse.Namespace,
+    cfg: configparser.ConfigParser,
+    args: argparse.Namespace,
 ) -> BridgeConfig:
     host, port, password = _resolve_endpoint(cfg, args)
     is_socket = is_unix_socket(host)
@@ -185,29 +176,24 @@ def build_parser() -> argparse.ArgumentParser:
         prog="mpd2mpris",
         description="MPRIS2 D-Bus bridge for MPD.",
     )
-    p.add_argument("-v", "--verbose", action="store_true",
-                   help="enable debug logging")
-    p.add_argument("--config", metavar="PATH",
-                   help="path to an alternative config file")
-    p.add_argument("--use-journal", action="store_true",
-                   help="log to systemd journal (no timestamps in stderr)")
-    p.add_argument("--no-reconnect", action="store_true",
-                   help="exit instead of reconnecting if MPD disconnects")
-    p.add_argument("-H", "--host", metavar="HOST",
-                   help="MPD host (overrides [Connection] host)")
-    p.add_argument("-p", "--port", metavar="PORT", type=int,
-                   help="MPD port (overrides [Connection] port)")
-    p.add_argument("--music-dir", metavar="PATH",
-                   help="music library path (overrides [Library] music_dir)")
+    p.add_argument("-v", "--verbose", action="store_true", help="enable debug logging")
+    p.add_argument("--config", metavar="PATH", help="path to an alternative config file")
+    p.add_argument("--use-journal", action="store_true", help="log to systemd journal (no timestamps in stderr)")
+    p.add_argument("--no-reconnect", action="store_true", help="exit instead of reconnecting if MPD disconnects")
+    p.add_argument("-H", "--host", metavar="HOST", help="MPD host (overrides [Connection] host)")
+    p.add_argument("-p", "--port", metavar="PORT", type=int, help="MPD port (overrides [Connection] port)")
+    p.add_argument("--music-dir", metavar="PATH", help="music library path (overrides [Library] music_dir)")
     return p
 
 
 def main() -> None:
     args = build_parser().parse_args()
 
-    log_format = ("%(levelname)s: %(name)s - %(message)s"
-                  if args.use_journal
-                  else "%(asctime)s %(levelname)s: %(name)s - %(message)s")
+    log_format = (
+        "%(levelname)s: %(name)s - %(message)s"
+        if args.use_journal
+        else "%(asctime)s %(levelname)s: %(name)s - %(message)s"
+    )
     logging.basicConfig(
         format=log_format,
         level=logging.DEBUG if args.verbose else logging.INFO,

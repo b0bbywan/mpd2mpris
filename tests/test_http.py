@@ -34,12 +34,14 @@ class _Resp:
         return False
 
 
-def _patch_urlopen(monkeypatch, *, body: bytes = b"", headers: dict | None = None,
-                   raise_code: int | None = None) -> None:
+def _patch_urlopen(
+    monkeypatch, *, body: bytes = b"", headers: dict | None = None, raise_code: int | None = None
+) -> None:
     def _open(req, timeout=None):
         if raise_code is not None:
             raise urllib.error.HTTPError(req.full_url, raise_code, "err", {}, None)  # type: ignore[arg-type]
         return _Resp(body=body, headers=headers)
+
     monkeypatch.setattr(urllib.request, "urlopen", _open)
 
 
@@ -115,7 +117,10 @@ def _payload(items: list) -> bytes:
 def _call(monkeypatch, raw: bytes, *, artist: str = "A"):
     monkeypatch.setattr(_http, "get", lambda url: raw)
     return _http.search_cover(
-        "https://x/search", label="t", data_key="data", artist=artist,
+        "https://x/search",
+        label="t",
+        data_key="data",
+        artist=artist,
         artist_of=lambda item: item.get("who", ""),
         cover_of=lambda item: item.get("img"),
     )
@@ -153,10 +158,15 @@ def test_search_cover_missing_cover_returns_none(monkeypatch) -> None:
 def test_search_cover_considers_only_first_item(monkeypatch) -> None:
     # The search is asked for limit=1; search_cover commits to items[0]. A
     # mismatching first hit is a miss even if a later item would have matched.
-    out = _call(monkeypatch, _payload([
-        {"who": "Wrong", "img": "https://cdn/wrong.jpg"},
-        {"who": "A", "img": "https://cdn/right.jpg"},
-    ]))
+    out = _call(
+        monkeypatch,
+        _payload(
+            [
+                {"who": "Wrong", "img": "https://cdn/wrong.jpg"},
+                {"who": "A", "img": "https://cdn/right.jpg"},
+            ]
+        ),
+    )
     assert out is None
 
 
@@ -167,6 +177,10 @@ def test_search_cover_propagates_transport_error(monkeypatch) -> None:
     monkeypatch.setattr(_http, "get", _boom)
     with pytest.raises(OSError):
         _http.search_cover(
-            "https://x/search", label="t", data_key="data", artist="A",
-            artist_of=lambda item: "A", cover_of=lambda item: "x",
+            "https://x/search",
+            label="t",
+            data_key="data",
+            artist="A",
+            artist_of=lambda item: "A",
+            cover_of=lambda item: "x",
         )

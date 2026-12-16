@@ -64,6 +64,7 @@ def _recording(artist: str, track: str, groups: list[dict] | None) -> dict:
 
 # --- resolve_album --------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_resolve_album_disabled_without_lib(monkeypatch) -> None:
     monkeypatch.setattr(musicbrainz, "musicbrainzngs", None)
@@ -88,10 +89,14 @@ async def test_resolve_album_fielded_query_and_validation(monkeypatch) -> None:
 
 @pytest.mark.asyncio
 async def test_resolve_album_prefers_album_over_compilation(monkeypatch) -> None:
-    rec = _recording("Bob Marley", "Jamming", [
-        _group("Acoustic Jams", primary="Album", secondary=["Compilation"], rg_id="comp"),
-        _group("Exodus", primary="Album", rg_id="studio"),
-    ])
+    rec = _recording(
+        "Bob Marley",
+        "Jamming",
+        [
+            _group("Acoustic Jams", primary="Album", secondary=["Compilation"], rg_id="comp"),
+            _group("Exodus", primary="Album", rg_id="studio"),
+        ],
+    )
     monkeypatch.setattr(musicbrainz, "musicbrainzngs", _FakeMB(recordings=[rec]))
     assert await musicbrainz.resolve_album("Bob Marley", "Jamming") == ("Bob Marley", "Exodus")
 
@@ -144,6 +149,7 @@ async def test_resolve_album_skips_hit_without_release(monkeypatch) -> None:
 
 
 # --- cover_url ------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_cover_url_disabled_without_lib(monkeypatch) -> None:

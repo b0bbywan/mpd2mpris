@@ -43,7 +43,10 @@ def _url_blocking(artist: str, album: str) -> str | None:
     q = f'artist:"{artist}" album:"{album}"'
     url = f"{_SEARCH_URL}?{urllib.parse.urlencode({'q': q, 'limit': 1})}"
     return _http.search_cover(
-        url, label="deezer", data_key="data", artist=artist,
+        url,
+        label="deezer",
+        data_key="data",
+        artist=artist,
         artist_of=_artist_name,
         cover_of=lambda top: top.get(_COVER_FIELD) or top.get("cover_xl"),
     )
@@ -59,7 +62,10 @@ def _cover_for_track_blocking(q_artist: str, q_track: str) -> str | None:
         return str(album.get(_COVER_FIELD) or album.get("cover_xl") or "") or None
 
     return _http.search_cover(
-        url, label="deezer", data_key="data", artist=q_artist,
+        url,
+        label="deezer",
+        data_key="data",
+        artist=q_artist,
         artist_of=_artist_name,
         cover_of=_cover,
     )

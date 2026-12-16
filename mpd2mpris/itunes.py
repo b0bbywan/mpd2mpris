@@ -48,7 +48,10 @@ def _upscale(top: dict[str, Any]) -> str | None:
 def _url_blocking(entity: str, term: str, artist: str) -> str | None:
     url = f"{_SEARCH_URL}?{urllib.parse.urlencode({'term': term, 'entity': entity, 'limit': 1})}"
     return _http.search_cover(
-        url, label="itunes", data_key="results", artist=artist,
+        url,
+        label="itunes",
+        data_key="results",
+        artist=artist,
         artist_of=lambda top: str(top.get("artistName", "")),
         cover_of=_upscale,
     )

@@ -150,7 +150,12 @@ def test_backend_callbacks_fire() -> None:
     p.LoopStatus = "Track"  # type: ignore[misc, assignment]
     p.Shuffle = True  # type: ignore[misc, assignment]
     assert calls == [
-        "play", "pause", "toggle", "stop", "next", "prev",
+        "play",
+        "pause",
+        "toggle",
+        "stop",
+        "next",
+        "prev",
         "seek:1000000",
         "setpos:/org/mpris/MediaPlayer2/Track/42:5000000",
         "vol:0.75",
@@ -177,6 +182,7 @@ def test_invalid_loop_status_setter_raises() -> None:
 
 
 # --- MediaPlayer2TrackList --------------------------------------------------
+
 
 def test_tracklist_defaults() -> None:
     tl = MediaPlayer2TrackList()
@@ -205,6 +211,7 @@ def test_tracklist_callbacks_fire() -> None:
 # directly (the D-Bus dispatch uses the original function, kept in
 # ``__wrapped__``) — so returning methods are tested via ``__wrapped__``.
 
+
 def test_tracklist_get_tracks_metadata_dispatches() -> None:
     tl = MediaPlayer2TrackList(
         on_get_tracks_metadata=lambda ids: [{"asked": ids}],
@@ -215,9 +222,13 @@ def test_tracklist_get_tracks_metadata_dispatches() -> None:
 
 def test_tracklist_get_tracks_metadata_without_callback() -> None:
     tl = MediaPlayer2TrackList()
-    assert tl.GetTracksMetadata.__wrapped__(
-        tl, ["/org/mpris/MediaPlayer2/Track/1"],
-    ) == []
+    assert (
+        tl.GetTracksMetadata.__wrapped__(
+            tl,
+            ["/org/mpris/MediaPlayer2/Track/1"],
+        )
+        == []
+    )
 
 
 def test_tracklist_update_tracks() -> None:
@@ -238,6 +249,7 @@ def test_tracklist_update_can_edit() -> None:
 
 
 # --- MediaPlayer2Playlists ---------------------------------------------------
+
 
 def test_playlists_defaults() -> None:
     pl = MediaPlayer2Playlists()
@@ -276,7 +288,8 @@ def test_playlists_update_active() -> None:
     pl = MediaPlayer2Playlists()
     pl.update_active_playlist(("/org/mpris/MediaPlayer2/Playlist/jazz", "jazz", ""))
     assert pl.ActivePlaylist == [
-        True, ["/org/mpris/MediaPlayer2/Playlist/jazz", "jazz", ""],
+        True,
+        ["/org/mpris/MediaPlayer2/Playlist/jazz", "jazz", ""],
     ]
     pl.update_active_playlist(None)
     assert pl.ActivePlaylist == [False, ["/", "", ""]]

@@ -24,6 +24,7 @@ from mpd2mpris.cover import (
 
 # --- _BoundedCache --------------------------------------------------------
 
+
 def test_bounded_cache_evicts_oldest_over_capacity() -> None:
     c = _BoundedCache(maxsize=2)
     c["a"], c["b"] = 1, 2
@@ -37,15 +38,20 @@ def test_bounded_cache_keeps_none_values() -> None:
     c["a"] = None
     assert "a" in c and c["a"] is None
 
+
 # --- _detect_mime ---------------------------------------------------------
 
-@pytest.mark.parametrize("data,expected", [
-    (b"\x89PNG\r\n\x1a\n...", "image/png"),
-    (b"\xff\xd8\xff\xe0...", "image/jpeg"),
-    (b"GIF89a...", "image/gif"),
-    (b"RIFF\x00\x00\x00\x00WEBP", "image/webp"),
-    (b"BM\x36\x00\x00\x00...", "image/bmp"),
-])
+
+@pytest.mark.parametrize(
+    "data,expected",
+    [
+        (b"\x89PNG\r\n\x1a\n...", "image/png"),
+        (b"\xff\xd8\xff\xe0...", "image/jpeg"),
+        (b"GIF89a...", "image/gif"),
+        (b"RIFF\x00\x00\x00\x00WEBP", "image/webp"),
+        (b"BM\x36\x00\x00\x00...", "image/bmp"),
+    ],
+)
 def test_detect_mime_known_magics(data: bytes, expected: str) -> None:
     assert _detect_mime(data) == expected
 
@@ -57,29 +63,57 @@ def test_detect_mime_unknown_returns_none(data: bytes) -> None:
 
 # --- DEFAULT_COVER_REGEX --------------------------------------------------
 
-@pytest.mark.parametrize("name", [
-    "cover.jpg", "cover.jpeg", "cover.png", "cover.gif", "cover.webp",
-    "cover.bmp", "Cover.JPG", "album.png", "folder.jpg", ".folder.jpg",
-    "front.jpeg",
-])
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "cover.jpg",
+        "cover.jpeg",
+        "cover.png",
+        "cover.gif",
+        "cover.webp",
+        "cover.bmp",
+        "Cover.JPG",
+        "album.png",
+        "folder.jpg",
+        ".folder.jpg",
+        "front.jpeg",
+    ],
+)
 def test_default_cover_regex_matches(name: str) -> None:
     from mpd2mpris.cover import DEFAULT_COVER_REGEX
+
     assert DEFAULT_COVER_REGEX.match(name)
 
 
-@pytest.mark.parametrize("name", [
-    "song.flac", "readme.txt", "cover.txt", "back.jpg", "cover.tiff",
-])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "song.flac",
+        "readme.txt",
+        "cover.txt",
+        "back.jpg",
+        "cover.tiff",
+    ],
+)
 def test_default_cover_regex_rejects(name: str) -> None:
     from mpd2mpris.cover import DEFAULT_COVER_REGEX
+
     assert not DEFAULT_COVER_REGEX.match(name)
 
 
 # --- _has_uri_scheme ------------------------------------------------------
 
-@pytest.mark.parametrize("s", [
-    "http://x", "https://x", "cdda://Disc1", "file:///x",
-])
+
+@pytest.mark.parametrize(
+    "s",
+    [
+        "http://x",
+        "https://x",
+        "cdda://Disc1",
+        "file:///x",
+    ],
+)
 def test_has_uri_scheme_authority_form(s: str) -> None:
     """Only ``scheme://`` (authority-style) URIs trip the check; that's
     what callers want — readpicture stalls on those but not on plain
@@ -87,29 +121,39 @@ def test_has_uri_scheme_authority_form(s: str) -> None:
     assert _has_uri_scheme(s)
 
 
-@pytest.mark.parametrize("s", [
-    "Artist/Song.flac", "/abs/path/song.flac",
-    "", "no_scheme_here", "ftp_no_colon_slash",
-    # local:track:... is the mopidy convention; lacks "//" so the
-    # check returns False and step 1 will still try readpicture.
-    "local:track:Artist/Song.flac",
-])
+@pytest.mark.parametrize(
+    "s",
+    [
+        "Artist/Song.flac",
+        "/abs/path/song.flac",
+        "",
+        "no_scheme_here",
+        "ftp_no_colon_slash",
+        # local:track:... is the mopidy convention; lacks "//" so the
+        # check returns False and step 1 will still try readpicture.
+        "local:track:Artist/Song.flac",
+    ],
+)
 def test_has_uri_scheme_false(s: str) -> None:
     assert not _has_uri_scheme(s)
 
 
 # --- _is_virtual_cue_track ------------------------------------------------
 
-@pytest.mark.parametrize("s", [
-    "Artist/playlist.cue/track0001",
-    ".disc-cuer/9c0bf40c/playlist.cue/track0001",
-    "GrosseRadioReggae/playlist.cue/track0001",
-    # case-insensitive
-    "Artist/PLAYLIST.CUE/track0001",
-    # tail digits aren't fixed-width
-    "dir/sheet.cue/track1",
-    "dir/sheet.cue/track99999",
-])
+
+@pytest.mark.parametrize(
+    "s",
+    [
+        "Artist/playlist.cue/track0001",
+        ".disc-cuer/9c0bf40c/playlist.cue/track0001",
+        "GrosseRadioReggae/playlist.cue/track0001",
+        # case-insensitive
+        "Artist/PLAYLIST.CUE/track0001",
+        # tail digits aren't fixed-width
+        "dir/sheet.cue/track1",
+        "dir/sheet.cue/track99999",
+    ],
+)
 def test_is_virtual_cue_track_true(s: str) -> None:
     """Matches MPD's ``sheet.cue/trackNNNN`` virtual-track shape — the
     marker we use to bypass readpicture/albumart (they fail on these)
@@ -117,29 +161,33 @@ def test_is_virtual_cue_track_true(s: str) -> None:
     assert _is_virtual_cue_track(s)
 
 
-@pytest.mark.parametrize("s", [
-    # plain audio files
-    "Artist/Album/track.flac",
-    "Artist/Album/track.mp3",
-    # the .cue sheet itself, not a virtual track inside it
-    "Artist/playlist.cue",
-    # URI schemes — handled by ``_has_uri_scheme`` instead
-    "cdda:///1",
-    "http://example.com/stream.mp3",
-    # embedded-CUE containers (.flac/.ape/.wv): out of scope for now,
-    # the helper deliberately matches only ``.cue/trackNNNN``
-    "Artist/album.flac/track01",
-    # non-track suffix
-    "Artist/playlist.cue/cover.jpg",
-    # empty / no slash
-    "",
-    "playlist.cue",
-])
+@pytest.mark.parametrize(
+    "s",
+    [
+        # plain audio files
+        "Artist/Album/track.flac",
+        "Artist/Album/track.mp3",
+        # the .cue sheet itself, not a virtual track inside it
+        "Artist/playlist.cue",
+        # URI schemes — handled by ``_has_uri_scheme`` instead
+        "cdda:///1",
+        "http://example.com/stream.mp3",
+        # embedded-CUE containers (.flac/.ape/.wv): out of scope for now,
+        # the helper deliberately matches only ``.cue/trackNNNN``
+        "Artist/album.flac/track01",
+        # non-track suffix
+        "Artist/playlist.cue/cover.jpg",
+        # empty / no slash
+        "",
+        "playlist.cue",
+    ],
+)
 def test_is_virtual_cue_track_false(s: str) -> None:
     assert not _is_virtual_cue_track(s)
 
 
 # --- CoverFinder constructor + setters -----------------------------------
+
 
 def test_default_capabilities_off() -> None:
     cf = CoverFinder()
@@ -163,6 +211,7 @@ def test_update_music_dir_round_trip() -> None:
 
 
 # --- _song_path ----------------------------------------------------------
+
 
 def test_song_path_file_uri() -> None:
     cf = CoverFinder()
@@ -202,6 +251,7 @@ def test_song_path_other_scheme() -> None:
 
 
 # --- _scan_song_dir ------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_scan_song_dir_matches_cover_jpg(tmp_path: Path) -> None:
@@ -261,12 +311,14 @@ async def test_scan_song_dir_deterministic_on_multiple_matches(
 
 @pytest.mark.asyncio
 async def test_scan_song_dir_swallows_oserror(
-    tmp_path: Path, monkeypatch,
+    tmp_path: Path,
+    monkeypatch,
 ) -> None:
     # TOCTOU: dir vanishes between is_dir() and iterdir(); the scan
     # must log+return None rather than bubble up.
     def _raise(self) -> None:
         raise PermissionError(13, "denied")
+
     monkeypatch.setattr(Path, "iterdir", _raise)
     cf = CoverFinder()
     assert await cf._scan_song_dir(tmp_path) is None
@@ -274,9 +326,11 @@ async def test_scan_song_dir_swallows_oserror(
 
 # --- remote cover URL: tagged (_remote_cover) + title (_remote_cover_for_title)
 
+
 def _async_return(value: object):
     async def _fn(*_a: object, **_k: object) -> object:
         return value
+
     return _fn
 
 
@@ -289,8 +343,7 @@ def _patch_track_sources(monkeypatch, mb=None, it=None, dz=None) -> None:
 @pytest.mark.asyncio
 async def test_cover_for_title_unparseable_skips_query(monkeypatch) -> None:
     calls: list = []
-    monkeypatch.setattr("mpd2mpris.cover.musicbrainz.cover_for_track",
-                        lambda *a: calls.append(a))
+    monkeypatch.setattr("mpd2mpris.cover.musicbrainz.cover_for_track", lambda *a: calls.append(a))
     cf = CoverFinder(CoverFinderConfig(cover_sources=("musicbrainz",)))
     assert await cf._remote_cover_for_title("bare station name") is None
     assert calls == []  # no separator → no source queried
@@ -490,6 +543,7 @@ _WDB = "https://jcorporation.github.io/webradiodb/db/pics/stream.webp"
 
 # --- _stream_cover (steps 6-7: radiobrowser + myMPD, one priority list) ---
 
+
 @pytest.mark.asyncio
 async def test_stream_cover_skips_non_http(monkeypatch) -> None:
     calls: list[str] = []
@@ -564,9 +618,12 @@ async def test_stream_cover_order_follows_config(monkeypatch) -> None:
     monkeypatch.setattr("mpd2mpris.cover.radiobrowser.station_icon", _async_return("https://x/fav.ico"))
     monkeypatch.setattr("mpd2mpris.cover.mympd.cover_url", _async_return(_WDB))
     # radiobrowser listed first → it wins over myMPD this time.
-    cf = CoverFinder(CoverFinderConfig(
-        stream_sources=("radiobrowser", "mympd"), mympd_url="http://host:8080",
-    ))
+    cf = CoverFinder(
+        CoverFinderConfig(
+            stream_sources=("radiobrowser", "mympd"),
+            mympd_url="http://host:8080",
+        )
+    )
     assert await cf._stream_cover("http://stream") == "https://x/fav.ico"
 
 
@@ -585,6 +642,7 @@ async def test_stream_cover_unknown_source_ignored(monkeypatch) -> None:
 
 
 # --- _materialise + temp reuse via find() --------------------------------
+
 
 def test_materialise_writes_bytes_at_returned_uri() -> None:
     cf = CoverFinder()
@@ -614,8 +672,11 @@ def test_discard_temp_no_op_when_empty() -> None:
 
 # --- find() orchestration with mocked MPD client -------------------------
 
+
 def _client_with(
-    readpicture=None, albumart=None, find=None,
+    readpicture=None,
+    albumart=None,
+    find=None,
 ) -> MagicMock:
     """Build a MagicMock client where the named coros return the given
     payloads. Each is AsyncMock so ``await`` works. ``__name__`` is set
@@ -637,12 +698,14 @@ def _client_with(
 async def test_find_step1_returns_mpd_readpicture_cover() -> None:
     cf = CoverFinder(CoverFinderConfig(can_readpicture=True))
     client = _client_with(readpicture={"binary": b"\xff\xd8JPEGDATA"})
-    uri = await cf.find(SongLookup(
-        client=client,
-        song_uri="file:///srv/music/Song.flac",
-        song_file="Song.flac",
-        mpd_meta={},
-    ))
+    uri = await cf.find(
+        SongLookup(
+            client=client,
+            song_uri="file:///srv/music/Song.flac",
+            song_file="Song.flac",
+            mpd_meta={},
+        )
+    )
     assert uri is not None
     assert uri.startswith("file://")
     path = Path(uri[7:])
@@ -656,12 +719,14 @@ async def test_find_step1_skipped_for_uri_scheme() -> None:
     readpicture — it stalls the MPD connection (commit 234d6da)."""
     cf = CoverFinder(CoverFinderConfig(can_readpicture=True))
     client = _client_with(readpicture={"binary": b"\xff\xd8X"})
-    await cf.find(SongLookup(
-        client=client,
-        song_uri="cdda://Disc1/Track01",
-        song_file="cdda://Disc1/Track01",
-        mpd_meta={},
-    ))
+    await cf.find(
+        SongLookup(
+            client=client,
+            song_uri="cdda://Disc1/Track01",
+            song_file="cdda://Disc1/Track01",
+            mpd_meta={},
+        )
+    )
     client.readpicture.assert_not_called()
 
 
@@ -677,88 +742,109 @@ async def test_find_falls_through_to_step3_filesystem(
     song_path = song_dir / "song.flac"
     song_path.touch()
 
-    cf = CoverFinder(CoverFinderConfig(
-        music_dir=tmp_path, can_readpicture=False, can_albumart=False,
-    ))
-    uri = await cf.find(SongLookup(
-        client=_client_with(),
-        song_uri=song_path.as_uri(),
-        song_file=str(song_path.relative_to(tmp_path)),
-        mpd_meta={},
-    ))
+    cf = CoverFinder(
+        CoverFinderConfig(
+            music_dir=tmp_path,
+            can_readpicture=False,
+            can_albumart=False,
+        )
+    )
+    uri = await cf.find(
+        SongLookup(
+            client=_client_with(),
+            song_uri=song_path.as_uri(),
+            song_file=str(song_path.relative_to(tmp_path)),
+            mpd_meta={},
+        )
+    )
     assert uri == (song_dir / "cover.jpg").as_uri()
 
 
 @pytest.mark.asyncio
 async def test_find_falls_through_to_step5_remote_url(
-    tmp_path: Path, monkeypatch,
+    tmp_path: Path,
+    monkeypatch,
 ) -> None:
     _patch_sources(monkeypatch, mb="https://caa/front-500.jpg")
     music_dir = tmp_path / "music"
     music_dir.mkdir()
 
     cf = CoverFinder(CoverFinderConfig(music_dir=music_dir, cover_sources=("musicbrainz",)))
-    uri = await cf.find(SongLookup(
-        client=_client_with(),
-        song_uri=(music_dir / "Song.flac").as_uri(),
-        song_file="Song.flac",
-        mpd_meta={"artist": "Artist", "album": "Album"},
-    ))
+    uri = await cf.find(
+        SongLookup(
+            client=_client_with(),
+            song_uri=(music_dir / "Song.flac").as_uri(),
+            song_file="Song.flac",
+            mpd_meta={"artist": "Artist", "album": "Album"},
+        )
+    )
     assert uri == "https://caa/front-500.jpg"  # remote URL returned as-is, not downloaded
 
 
 @pytest.mark.asyncio
 async def test_find_prefers_mympd_cover_over_favicon(
-    tmp_path: Path, monkeypatch,
+    tmp_path: Path,
+    monkeypatch,
 ) -> None:
     # Steps 1-5 miss (web-radio stream, no key); both stream sources resolve
     # — myMPD is listed first, so its curated cover wins.
     _patch_sources(monkeypatch)
     monkeypatch.setattr("mpd2mpris.cover.radiobrowser.station_icon", _async_return("https://x/favicon.ico"))
     monkeypatch.setattr("mpd2mpris.cover.mympd.cover_url", _async_return(_WDB))
-    cf = CoverFinder(CoverFinderConfig(
-        stream_sources=("mympd", "radiobrowser"), mympd_url="http://host:8080",
-    ))
-    uri = await cf.find(SongLookup(
-        client=_client_with(),
-        song_uri="http://stream/radio",
-        song_file="http://stream/radio",
-        mpd_meta={"title": "Jingle"},  # title-only, no resolvable key
-    ))
+    cf = CoverFinder(
+        CoverFinderConfig(
+            stream_sources=("mympd", "radiobrowser"),
+            mympd_url="http://host:8080",
+        )
+    )
+    uri = await cf.find(
+        SongLookup(
+            client=_client_with(),
+            song_uri="http://stream/radio",
+            song_file="http://stream/radio",
+            mpd_meta={"title": "Jingle"},  # title-only, no resolvable key
+        )
+    )
     assert uri == _WDB
 
 
 @pytest.mark.asyncio
 async def test_find_falls_back_to_favicon_without_mympd(
-    tmp_path: Path, monkeypatch,
+    tmp_path: Path,
+    monkeypatch,
 ) -> None:
     # myMPD listed but no mympd_url (skipped) — the favicon still serves.
     _patch_sources(monkeypatch)
     monkeypatch.setattr("mpd2mpris.cover.radiobrowser.station_icon", _async_return("https://x/favicon.ico"))
     cf = CoverFinder(CoverFinderConfig(stream_sources=("mympd", "radiobrowser")))  # no mympd_url
-    uri = await cf.find(SongLookup(
-        client=_client_with(),
-        song_uri="http://stream/radio",
-        song_file="http://stream/radio",
-        mpd_meta={"title": "Jingle"},
-    ))
+    uri = await cf.find(
+        SongLookup(
+            client=_client_with(),
+            song_uri="http://stream/radio",
+            song_file="http://stream/radio",
+            mpd_meta={"title": "Jingle"},
+        )
+    )
     assert uri == "https://x/favicon.ico"
 
 
 @pytest.mark.asyncio
 async def test_find_returns_none_when_nothing_matches(
-    tmp_path: Path, monkeypatch,
+    tmp_path: Path,
+    monkeypatch,
 ) -> None:
     _patch_sources(monkeypatch)  # no remote cover from any source
     music_dir = tmp_path / "music"
     music_dir.mkdir()
     cf = CoverFinder(CoverFinderConfig(music_dir=music_dir))
-    uri = await cf.find(SongLookup(
-        client=_client_with(),
-        song_uri=(music_dir / "Nope.flac").as_uri(),
-        song_file="Nope.flac",
-        mpd_meta={},
-    ))
+    uri = await cf.find(
+        SongLookup(
+            client=_client_with(),
+            song_uri=(music_dir / "Nope.flac").as_uri(),
+            song_file="Nope.flac",
+            mpd_meta={},
+        )
+    )
     assert uri is None
 
 
@@ -767,7 +853,10 @@ async def test_find_reuses_temp_for_same_song_uri() -> None:
     cf = CoverFinder(CoverFinderConfig(can_readpicture=True))
     client = _client_with(readpicture={"binary": b"\xff\xd8data1"})
     req = SongLookup(
-        client=client, song_uri="file:///x.flac", song_file="x.flac", mpd_meta={},
+        client=client,
+        song_uri="file:///x.flac",
+        song_file="x.flac",
+        mpd_meta={},
     )
     uri1 = await cf.find(req)
     # second call shouldn't touch MPD again
@@ -782,15 +871,25 @@ async def test_find_reuses_temp_for_same_song_uri() -> None:
 async def test_find_discards_temp_when_song_uri_changes() -> None:
     cf = CoverFinder(CoverFinderConfig(can_readpicture=True))
     client = _client_with(readpicture={"binary": b"\xff\xd8first"})
-    uri1 = await cf.find(SongLookup(
-        client=client, song_uri="file:///a.flac", song_file="a.flac", mpd_meta={},
-    ))
+    uri1 = await cf.find(
+        SongLookup(
+            client=client,
+            song_uri="file:///a.flac",
+            song_file="a.flac",
+            mpd_meta={},
+        )
+    )
     # change the cover payload so we can distinguish
     client.readpicture = AsyncMock(return_value={"binary": b"\xff\xd8second"})
     client.readpicture.__name__ = "readpicture"
-    uri2 = await cf.find(SongLookup(
-        client=client, song_uri="file:///b.flac", song_file="b.flac", mpd_meta={},
-    ))
+    uri2 = await cf.find(
+        SongLookup(
+            client=client,
+            song_uri="file:///b.flac",
+            song_file="b.flac",
+            mpd_meta={},
+        )
+    )
     assert uri1 != uri2
     # first file should be gone
     assert not Path(uri1[7:]).exists()
@@ -803,13 +902,19 @@ async def test_find_unknown_mime_skips_cover() -> None:
     garbage as JPEG."""
     cf = CoverFinder(CoverFinderConfig(can_readpicture=True))
     client = _client_with(readpicture={"binary": b"\x00\x01\x02\x03not_an_image"})
-    uri = await cf.find(SongLookup(
-        client=client, song_uri="file:///x.flac", song_file="x.flac", mpd_meta={},
-    ))
+    uri = await cf.find(
+        SongLookup(
+            client=client,
+            song_uri="file:///x.flac",
+            song_file="x.flac",
+            mpd_meta={},
+        )
+    )
     assert uri is None
 
 
 # --- _cue_dir_from_playlist / _cue_dir_from_song_file ------------------
+
 
 def test_cue_dir_from_playlist_strips_music_dir_prefix() -> None:
     cf = CoverFinder(CoverFinderConfig(music_dir=Path("/srv/music")))
@@ -834,9 +939,7 @@ def test_cue_dir_from_playlist_top_level_returns_none() -> None:
 
 def test_cue_dir_from_song_file_uses_grandparent() -> None:
     cf = CoverFinder(CoverFinderConfig())
-    assert cf._cue_dir_from_song_file(
-        "Artist/playlist.cue/track0001"
-    ) == Path("Artist")
+    assert cf._cue_dir_from_song_file("Artist/playlist.cue/track0001") == Path("Artist")
 
 
 def test_cue_dir_from_song_file_regular_track_returns_none() -> None:
@@ -856,9 +959,7 @@ def test_cue_dir_from_song_file_works_without_music_dir() -> None:
     # stat the filesystem, so the fallback works even when the user
     # hasn't configured ``music_dir``.
     cf = CoverFinder(CoverFinderConfig())
-    assert cf._cue_dir_from_song_file(
-        "GrosseRadioReggae/playlist.cue/track0001"
-    ) == Path("GrosseRadioReggae")
+    assert cf._cue_dir_from_song_file("GrosseRadioReggae/playlist.cue/track0001") == Path("GrosseRadioReggae")
 
 
 def test_cue_dir_from_song_file_top_level_container_returns_none() -> None:
@@ -869,6 +970,7 @@ def test_cue_dir_from_song_file_top_level_container_returns_none() -> None:
 
 # --- _cue_fallback (CUE/cdda fallback) ----------------------------------
 
+
 @pytest.mark.asyncio
 async def test_cue_fallback_fs_scan_short_circuits_albumart(tmp_path: Path) -> None:
     # CUE on local FS with a regex-matched cover next to it → FS scan
@@ -877,34 +979,44 @@ async def test_cue_fallback_fs_scan_short_circuits_albumart(tmp_path: Path) -> N
     cue_dir = tmp_path / ".disc-cuer/abc"
     cue_dir.mkdir(parents=True)
     (cue_dir / "folder.jpg").touch()
-    cf = CoverFinder(CoverFinderConfig(
-        music_dir=tmp_path, can_albumart=True,
-    ))
+    cf = CoverFinder(
+        CoverFinderConfig(
+            music_dir=tmp_path,
+            can_albumart=True,
+        )
+    )
     client = _client_with(albumart={"binary": b"\xff\xd8JPEG"})
-    uri = await cf._cue_fallback(SongLookup(
-        client=client,
-        song_uri="cdda://Disc1/Track01",
-        song_file="cdda:///1",
-        mpd_meta={"track": "1"},
-        last_loaded_playlist=str(cue_dir / "playlist.cue"),
-    ))
+    uri = await cf._cue_fallback(
+        SongLookup(
+            client=client,
+            song_uri="cdda://Disc1/Track01",
+            song_file="cdda:///1",
+            mpd_meta={"track": "1"},
+            last_loaded_playlist=str(cue_dir / "playlist.cue"),
+        )
+    )
     assert uri == (cue_dir / "folder.jpg").as_uri()
     client.albumart.assert_not_awaited()
 
 
 @pytest.mark.asyncio
 async def test_cue_fallback_albumart_in_cue_dir() -> None:
-    cf = CoverFinder(CoverFinderConfig(
-        music_dir=Path("/srv/music"), can_albumart=True,
-    ))
+    cf = CoverFinder(
+        CoverFinderConfig(
+            music_dir=Path("/srv/music"),
+            can_albumart=True,
+        )
+    )
     client = _client_with(albumart={"binary": b"\xff\xd8JPEG"})
-    uri = await cf._cue_fallback(SongLookup(
-        client=client,
-        song_uri="cdda://Disc1/Track01",
-        song_file="cdda:///1",
-        mpd_meta={"track": "1"},
-        last_loaded_playlist="/srv/music/.disc-cuer/abc/playlist.cue",
-    ))
+    uri = await cf._cue_fallback(
+        SongLookup(
+            client=client,
+            song_uri="cdda://Disc1/Track01",
+            song_file="cdda:///1",
+            mpd_meta={"track": "1"},
+            last_loaded_playlist="/srv/music/.disc-cuer/abc/playlist.cue",
+        )
+    )
     assert uri is not None
     # Exactly one albumart call, in the CUE's parent dir — MPD's
     # albumart command resolves cover.{png,jpg,jxl,webp} server-side,
@@ -918,13 +1030,15 @@ async def test_cue_fallback_albumart_in_cue_dir() -> None:
 @pytest.mark.asyncio
 async def test_cue_fallback_returns_none_without_playlist() -> None:
     cf = CoverFinder(CoverFinderConfig(can_albumart=True))
-    uri = await cf._cue_fallback(SongLookup(
-        client=_client_with(albumart={"binary": b"x"}),
-        song_uri="cdda://Disc1/Track01",
-        song_file="cdda:///1",
-        mpd_meta={"track": "1"},
-        last_loaded_playlist="",
-    ))
+    uri = await cf._cue_fallback(
+        SongLookup(
+            client=_client_with(albumart={"binary": b"x"}),
+            song_uri="cdda://Disc1/Track01",
+            song_file="cdda:///1",
+            mpd_meta={"track": "1"},
+            last_loaded_playlist="",
+        )
+    )
     assert uri is None
 
 
@@ -942,13 +1056,15 @@ async def test_cue_fallback_infers_from_song_file_when_playlist_empty(
     (album_dir / "cover.png").touch()
     cf = CoverFinder(CoverFinderConfig(music_dir=tmp_path, can_albumart=True))
     client = _client_with(albumart={"binary": b"\xff\xd8JPEG"})
-    uri = await cf._cue_fallback(SongLookup(
-        client=client,
-        song_uri=(album_dir / "playlist.cue/track0001").as_uri(),
-        song_file="GrosseRadioReggae/playlist.cue/track0001",
-        mpd_meta={"title": "Track 1"},
-        last_loaded_playlist="",
-    ))
+    uri = await cf._cue_fallback(
+        SongLookup(
+            client=client,
+            song_uri=(album_dir / "playlist.cue/track0001").as_uri(),
+            song_file="GrosseRadioReggae/playlist.cue/track0001",
+            mpd_meta={"title": "Track 1"},
+            last_loaded_playlist="",
+        )
+    )
     assert uri == (album_dir / "cover.png").as_uri()
     client.albumart.assert_not_awaited()
 
@@ -961,13 +1077,15 @@ async def test_cue_fallback_infers_from_song_file_without_music_dir() -> None:
     # way the cover surfaces.
     cf = CoverFinder(CoverFinderConfig(can_albumart=True))
     client = _client_with(albumart={"binary": b"\xff\xd8JPEG"})
-    uri = await cf._cue_fallback(SongLookup(
-        client=client,
-        song_uri="file:///irrelevant",
-        song_file="GrosseRadioReggae/playlist.cue/track0001",
-        mpd_meta={"title": "Track 1"},
-        last_loaded_playlist="",
-    ))
+    uri = await cf._cue_fallback(
+        SongLookup(
+            client=client,
+            song_uri="file:///irrelevant",
+            song_file="GrosseRadioReggae/playlist.cue/track0001",
+            mpd_meta={"title": "Track 1"},
+            last_loaded_playlist="",
+        )
+    )
     assert uri is not None
     client.albumart.assert_awaited_once()
     queried = client.albumart.await_args_list[0].args[0]
@@ -977,16 +1095,19 @@ async def test_cue_fallback_infers_from_song_file_without_music_dir() -> None:
 
 @pytest.mark.asyncio
 async def test_cue_fallback_returns_none_when_no_cover() -> None:
-    cf = CoverFinder(CoverFinderConfig(
-        music_dir=Path("/srv/music"), can_albumart=True,
-    ))
-    uri = await cf._cue_fallback(SongLookup(
-        client=_client_with(albumart={}),
-        song_uri="cdda://Disc1/Track01",
-        song_file="cdda:///1",
-        mpd_meta={"track": "1"},
-        last_loaded_playlist="/srv/music/.disc-cuer/abc/playlist.cue",
-    ))
+    cf = CoverFinder(
+        CoverFinderConfig(
+            music_dir=Path("/srv/music"),
+            can_albumart=True,
+        )
+    )
+    uri = await cf._cue_fallback(
+        SongLookup(
+            client=_client_with(albumart={}),
+            song_uri="cdda://Disc1/Track01",
+            song_file="cdda:///1",
+            mpd_meta={"track": "1"},
+            last_loaded_playlist="/srv/music/.disc-cuer/abc/playlist.cue",
+        )
+    )
     assert uri is None
-
-

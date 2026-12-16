@@ -115,9 +115,9 @@ class _CoverSource:
     kinds it supports; the pipeline calls whichever matches the track."""
 
     name: str
-    album: Callable[[str, str], Awaitable[str | None]] | None = None   # (artist, album)
-    track: Callable[[str, str], Awaitable[str | None]] | None = None   # (artist, track)
-    stream: Callable[[str], Awaitable[str | None]] | None = None       # (stream_url)
+    album: Callable[[str, str], Awaitable[str | None]] | None = None  # (artist, album)
+    track: Callable[[str, str], Awaitable[str | None]] | None = None  # (artist, track)
+    stream: Callable[[str], Awaitable[str | None]] | None = None  # (stream_url)
 
 
 @dataclass(frozen=True)
@@ -415,7 +415,8 @@ class CoverFinder:
     async def _remote_cover(self, artist: str, album: str) -> str | None:
         """First cover URL from the album sources for a tagged (artist, album)."""
         return await self._cached_lookup(
-            self._album_cache, (artist, album),
+            self._album_cache,
+            (artist, album),
             lambda: self._first_cover(self._sources, lambda s: s.album, (artist, album)),
         )
 
@@ -429,7 +430,8 @@ class CoverFinder:
             return None
         artist, track = parsed
         return await self._cached_lookup(
-            self._track_cache, title,
+            self._track_cache,
+            title,
             lambda: self._first_cover(self._sources, lambda s: s.track, (artist, track)),
         )
 
@@ -440,7 +442,8 @@ class CoverFinder:
         if not self._stream_sources or not stream_url.startswith(("http://", "https://")):
             return None
         return await self._cached_lookup(
-            self._stream_cache, stream_url,
+            self._stream_cache,
+            stream_url,
             lambda: self._first_cover(self._stream_sources, lambda s: s.stream, (stream_url,)),
         )
 

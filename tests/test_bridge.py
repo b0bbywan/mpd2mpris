@@ -42,6 +42,7 @@ def _cover_bridge(cover_finder, *, client=None):
 
 # --- _is_external_seek -----------------------------------------------------
 
+
 def test_seek_within_tolerance_is_not_external() -> None:
     # 10s ago elapsed=5.0, now=15s wall-clock, observed=15.0 → expected=15.0
     assert not _is_external_seek({"elapsed": "5.0"}, 0.0, 15.0, 10.0)
@@ -62,6 +63,7 @@ def test_seek_deviation_just_above_threshold_is_external() -> None:
 
 
 # --- _resolve_cover (background cover lookup) -----------------------------
+
 
 @pytest.mark.asyncio
 async def test_resolve_cover_no_song_url_skips_find() -> None:
@@ -84,7 +86,9 @@ async def test_resolve_cover_attaches_arturl() -> None:
     base = {"xesam:title": Variant("s", "x")}
     bridge._last_base = base
     await bridge._resolve_cover(
-        {"title": "x", "file": "Artist/Song.flac"}, {}, base,
+        {"title": "x", "file": "Artist/Song.flac"},
+        {},
+        base,
     )
     emitted = bridge.player.update_metadata.call_args.args[0]
     assert emitted["mpris:artUrl"].value == "file:///cache/cover.jpg"
@@ -101,7 +105,9 @@ async def test_resolve_cover_exception_swallowed(caplog) -> None:
     bridge._last_base = base
     with caplog.at_level("ERROR"):
         await bridge._resolve_cover(
-            {"title": "x", "file": "Artist/Song.flac"}, {}, base,
+            {"title": "x", "file": "Artist/Song.flac"},
+            {},
+            base,
         )
     bridge.player.update_metadata.assert_not_called()  # no cover to add
     assert any("cover lookup failed" in r.message for r in caplog.records)
@@ -116,12 +122,15 @@ async def test_resolve_cover_bails_when_track_changed() -> None:
     base = {"xesam:title": Variant("s", "x")}
     bridge._last_base = {"xesam:title": Variant("s", "newer")}  # changed meanwhile
     await bridge._resolve_cover(
-        {"title": "x", "file": "Artist/Song.flac"}, {}, base,
+        {"title": "x", "file": "Artist/Song.flac"},
+        {},
+        base,
     )
     bridge.player.update_metadata.assert_not_called()
 
 
 # --- _previous_cdaware -----------------------------------------------------
+
 
 def _mpd_client_with_status(elapsed: float, songid: str = "7"):
     client = MagicMock()
@@ -175,6 +184,7 @@ async def test_previous_cdaware_at_3s_seeks_to_start() -> None:
 
 
 # --- _snapshot -------------------------------------------------------------
+
 
 def _snapshot_bridge(
     *,
@@ -240,6 +250,7 @@ def test_snapshot_state_defaults_to_stop_when_missing() -> None:
 
 # --- _apply_current_state --------------------------------------------------
 
+
 def _apply_bridge() -> MpdMprisBridge:
     """Bridge with a mocked player (capture update_* calls); the background
     cover scheduler is mocked out so ``_apply_current_state`` only emits
@@ -259,10 +270,14 @@ def _apply_bridge() -> MpdMprisBridge:
 
 def _snap(
     *,
-    old_state: str = "stop", state: str = "play",
-    old_time: float = 0.0, now: float = 10.0,
-    old_elapsed: float = 0.0, new_pos_s: float = 0.0,
-    same_song: bool = False, old_song: dict | None = None,
+    old_state: str = "stop",
+    state: str = "play",
+    old_time: float = 0.0,
+    now: float = 10.0,
+    old_elapsed: float = 0.0,
+    new_pos_s: float = 0.0,
+    same_song: bool = False,
+    old_song: dict | None = None,
 ) -> _RefreshSnapshot:
     return _RefreshSnapshot(
         old_status={"state": old_state, "elapsed": str(old_elapsed)},
@@ -278,11 +293,16 @@ def _snap(
 def test_apply_pushes_basic_player_state() -> None:
     bridge = _apply_bridge()
     status = {
-        "state": "play", "elapsed": "5.0",
-        "repeat": "1", "single": "1", "random": "1", "volume": "50",
+        "state": "play",
+        "elapsed": "5.0",
+        "repeat": "1",
+        "single": "1",
+        "random": "1",
+        "volume": "50",
     }
     bridge._apply_current_state(
-        status, {"id": "1", "title": "x"},
+        status,
+        {"id": "1", "title": "x"},
         _snap(state="play", new_pos_s=5.0),
     )
     bridge.player.update_playback_status.assert_called_with("Playing")
@@ -295,7 +315,9 @@ def test_apply_pushes_basic_player_state() -> None:
 def test_apply_skips_volume_when_unreportable() -> None:
     bridge = _apply_bridge()
     bridge._apply_current_state(
-        {"state": "play", "volume": "-1"}, {"id": "1"}, _snap(),
+        {"state": "play", "volume": "-1"},
+        {"id": "1"},
+        _snap(),
     )
     bridge.player.update_volume.assert_not_called()
 
@@ -305,9 +327,9 @@ def test_apply_emits_seeked_on_external_seek() -> None:
     # 10s wall-clock elapsed since old_time=0, old elapsed=5 → expected 15s;
     # new_pos_s=30s → external seek.
     bridge._apply_current_state(
-        {"state": "play"}, {"id": "1"},
-        _snap(old_state="play", state="play", same_song=True,
-              old_elapsed=5.0, old_time=0.0, now=10.0, new_pos_s=30.0),
+        {"state": "play"},
+        {"id": "1"},
+        _snap(old_state="play", state="play", same_song=True, old_elapsed=5.0, old_time=0.0, now=10.0, new_pos_s=30.0),
     )
     bridge.player.emit_seeked.assert_called_once_with(30_000_000)
 
@@ -315,9 +337,9 @@ def test_apply_emits_seeked_on_external_seek() -> None:
 def test_apply_no_seeked_on_natural_progression() -> None:
     bridge = _apply_bridge()
     bridge._apply_current_state(
-        {"state": "play"}, {"id": "1"},
-        _snap(old_state="play", state="play", same_song=True,
-              old_elapsed=5.0, old_time=0.0, now=10.0, new_pos_s=15.0),
+        {"state": "play"},
+        {"id": "1"},
+        _snap(old_state="play", state="play", same_song=True, old_elapsed=5.0, old_time=0.0, now=10.0, new_pos_s=15.0),
     )
     bridge.player.emit_seeked.assert_not_called()
 
@@ -325,9 +347,9 @@ def test_apply_no_seeked_on_natural_progression() -> None:
 def test_apply_no_seeked_on_song_change() -> None:
     bridge = _apply_bridge()
     bridge._apply_current_state(
-        {"state": "play"}, {"id": "2"},
-        _snap(old_state="play", state="play", same_song=False,
-              new_pos_s=30.0),
+        {"state": "play"},
+        {"id": "2"},
+        _snap(old_state="play", state="play", same_song=False, new_pos_s=30.0),
     )
     bridge.player.emit_seeked.assert_not_called()
 
@@ -335,7 +357,9 @@ def test_apply_no_seeked_on_song_change() -> None:
 def test_apply_can_go_next_from_nextsongid() -> None:
     bridge = _apply_bridge()
     bridge._apply_current_state(
-        {"state": "play", "nextsongid": "5"}, {"id": "1"}, _snap(),
+        {"state": "play", "nextsongid": "5"},
+        {"id": "1"},
+        _snap(),
     )
     bridge.player.update_capabilities.assert_any_call(can_go_next=True)
 
@@ -343,7 +367,9 @@ def test_apply_can_go_next_from_nextsongid() -> None:
 def test_apply_can_go_next_from_repeat() -> None:
     bridge = _apply_bridge()
     bridge._apply_current_state(
-        {"state": "play", "repeat": "1"}, {"id": "1"}, _snap(),
+        {"state": "play", "repeat": "1"},
+        {"id": "1"},
+        _snap(),
     )
     bridge.player.update_capabilities.assert_any_call(can_go_next=True)
 
@@ -383,7 +409,9 @@ def test_apply_same_tags_skips_metadata_reemit() -> None:
     bridge.player.update_metadata.reset_mock()
     bridge._schedule_cover.reset_mock()
     bridge._apply_current_state(
-        {"state": "play"}, song, _snap(state="play", same_song=True),
+        {"state": "play"},
+        song,
+        _snap(state="play", same_song=True),
     )
     bridge.player.update_metadata.assert_not_called()
     bridge._schedule_cover.assert_not_called()
@@ -430,8 +458,19 @@ def _mpd_client(**status: str):
     """MagicMock MPD client whose awaited commands are AsyncMocks; ``status``
     becomes the dict ``c.status()`` resolves to."""
     c = MagicMock()
-    for name in ("play", "pause", "stop", "next", "previous", "random",
-                 "setvol", "seekcur", "repeat", "single", "seekid"):
+    for name in (
+        "play",
+        "pause",
+        "stop",
+        "next",
+        "previous",
+        "random",
+        "setvol",
+        "seekcur",
+        "repeat",
+        "single",
+        "seekid",
+    ):
         setattr(c, name, AsyncMock())
     c.status = AsyncMock(return_value=dict(status))
     return c
@@ -457,15 +496,18 @@ async def _drain(bridge) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("call, method, args", [
-    (lambda b: b.on_play(), "play", ()),
-    (lambda b: b.on_pause(), "pause", (1,)),
-    (lambda b: b.on_stop(), "stop", ()),
-    (lambda b: b.on_next(), "next", ()),
-    (lambda b: b.on_shuffle_set(True), "random", (1,)),
-    (lambda b: b.on_shuffle_set(False), "random", (0,)),
-    (lambda b: b.on_volume_set(0.5), "setvol", (50,)),
-])
+@pytest.mark.parametrize(
+    "call, method, args",
+    [
+        (lambda b: b.on_play(), "play", ()),
+        (lambda b: b.on_pause(), "pause", (1,)),
+        (lambda b: b.on_stop(), "stop", ()),
+        (lambda b: b.on_next(), "next", ()),
+        (lambda b: b.on_shuffle_set(True), "random", (1,)),
+        (lambda b: b.on_shuffle_set(False), "random", (0,)),
+        (lambda b: b.on_volume_set(0.5), "setvol", (50,)),
+    ],
+)
 async def test_simple_callback_fires_command(call, method, args) -> None:
     client = _mpd_client()
     bridge = _callback_bridge(client)
@@ -836,17 +878,18 @@ def _tracklist_bridge(*, queue: list[dict] | None = None):
 def test_sync_tracklist_updates_tracks_property() -> None:
     bridge = _tracklist_bridge()
     bridge._sync_tracklist([{"id": "1", "title": "a"}, {"id": "2", "title": "b"}], {})
-    bridge.tracklist.update_tracks.assert_called_once_with([
-        "/org/mpris/MediaPlayer2/Track/1",
-        "/org/mpris/MediaPlayer2/Track/2",
-    ])
+    bridge.tracklist.update_tracks.assert_called_once_with(
+        [
+            "/org/mpris/MediaPlayer2/Track/1",
+            "/org/mpris/MediaPlayer2/Track/2",
+        ]
+    )
 
 
 def test_sync_tracklist_emits_added_with_metadata() -> None:
     bridge = _tracklist_bridge(queue=[{"id": "1", "title": "a", "pos": "0"}])
     bridge._sync_tracklist(
-        [{"id": "1", "title": "a", "pos": "0"},
-         {"id": "2", "title": "b", "pos": "1"}],
+        [{"id": "1", "title": "a", "pos": "0"}, {"id": "2", "title": "b", "pos": "1"}],
         {},
     )
     (meta, after), _ = bridge.tracklist.emit_track_added.call_args
@@ -866,12 +909,10 @@ def test_sync_tracklist_first_add_is_after_no_track() -> None:
 
 def test_sync_tracklist_emits_removed() -> None:
     bridge = _tracklist_bridge(
-        queue=[{"id": "1", "title": "a", "pos": "0"},
-               {"id": "2", "title": "b", "pos": "1"}],
+        queue=[{"id": "1", "title": "a", "pos": "0"}, {"id": "2", "title": "b", "pos": "1"}],
     )
     bridge._sync_tracklist([{"id": "2", "title": "b", "pos": "0"}], {})
-    bridge.tracklist.emit_track_removed.assert_called_once_with(
-        "/org/mpris/MediaPlayer2/Track/1")
+    bridge.tracklist.emit_track_removed.assert_called_once_with("/org/mpris/MediaPlayer2/Track/1")
     bridge.tracklist.emit_track_added.assert_not_called()
     # pos shifted 1 -> 0 but tags are identical: no metadata-changed signal
     bridge.tracklist.emit_track_metadata_changed.assert_not_called()
@@ -885,8 +926,7 @@ def test_sync_tracklist_reorder_emits_replaced_with_current() -> None:
         [{"id": "2", "title": "b"}, {"id": "1", "title": "a"}],
         {"songid": "2"},
     )
-    bridge.tracklist.emit_track_list_replaced.assert_called_once_with(
-        "/org/mpris/MediaPlayer2/Track/2")
+    bridge.tracklist.emit_track_list_replaced.assert_called_once_with("/org/mpris/MediaPlayer2/Track/2")
     bridge.tracklist.emit_track_added.assert_not_called()
     bridge.tracklist.emit_track_removed.assert_not_called()
 
@@ -1035,10 +1075,13 @@ async def test_on_tracklist_add_at_queue_start() -> None:
 async def test_on_tracklist_add_after_known_track() -> None:
     client = _tracklist_client()
     bridge = _tracklist_callback_bridge(
-        client, queue=[{"id": "1", "pos": "0"}, {"id": "2", "pos": "1"}],
+        client,
+        queue=[{"id": "1", "pos": "0"}, {"id": "2", "pos": "1"}],
     )
     bridge.on_tracklist_add(
-        "file:///srv/music/a/b.flac", "/org/mpris/MediaPlayer2/Track/1", False,
+        "file:///srv/music/a/b.flac",
+        "/org/mpris/MediaPlayer2/Track/1",
+        False,
     )
     await _drain(bridge)
     client.addid.assert_awaited_once_with("a/b.flac", 1)
@@ -1049,7 +1092,9 @@ async def test_on_tracklist_add_unknown_after_appends() -> None:
     client = _tracklist_client()
     bridge = _tracklist_callback_bridge(client, queue=[{"id": "1"}])
     bridge.on_tracklist_add(
-        "http://stream/x.mp3", "/org/mpris/MediaPlayer2/Track/99", False,
+        "http://stream/x.mp3",
+        "/org/mpris/MediaPlayer2/Track/99",
+        False,
     )
     await _drain(bridge)
     client.addid.assert_awaited_once_with("http://stream/x.mp3")
@@ -1088,10 +1133,12 @@ async def test_on_get_tracks_metadata_from_cached_queue() -> None:
         _tracklist_client(),
         queue=[{"id": "1", "title": "a"}, {"id": "2", "title": "b"}],
     )
-    out = bridge.on_get_tracks_metadata([
-        "/org/mpris/MediaPlayer2/Track/2",
-        "/org/mpris/MediaPlayer2/Track/99",  # unknown: omitted per spec
-    ])
+    out = bridge.on_get_tracks_metadata(
+        [
+            "/org/mpris/MediaPlayer2/Track/2",
+            "/org/mpris/MediaPlayer2/Track/99",  # unknown: omitted per spec
+        ]
+    )
     assert len(out) == 1
     assert out[0]["xesam:title"].value == "b"
     assert out[0]["mpris:trackid"].value == "/org/mpris/MediaPlayer2/Track/2"
@@ -1166,8 +1213,10 @@ def _activate_client():
     c = MagicMock()
     calls: list = []
     for name in ("clear", "load", "play"):
+
         async def cmd(*args, _name=name):
             calls.append((_name, args))
+
         setattr(c, name, cmd)
     return c, calls
 
@@ -1179,6 +1228,7 @@ async def test_on_playlist_activate_clears_loads_plays() -> None:
     bridge._loop = asyncio.get_running_loop()
     bridge.bg_tasks = set()
     from mpd2mpris.translate import playlist_id
+
     bridge.on_playlist_activate(playlist_id("jazz 2024"))
     await _drain(bridge)
     assert calls == [("clear", ()), ("load", ("jazz 2024",)), ("play", ())]
@@ -1191,6 +1241,7 @@ async def test_on_playlist_activate_unknown_name_never_clears(caplog) -> None:
     bridge._loop = asyncio.get_running_loop()
     bridge.bg_tasks = set()
     from mpd2mpris.translate import playlist_id
+
     with caplog.at_level(logging.WARNING):
         bridge.on_playlist_activate(playlist_id("gone"))
     assert calls == []
@@ -1208,7 +1259,9 @@ async def test_on_playlist_activate_foreign_path_is_noop() -> None:
 def test_apply_updates_active_playlist_from_status() -> None:
     bridge = _apply_bridge()
     bridge._apply_current_state(
-        {"state": "play", "lastloadedplaylist": "jazz"}, {"id": "1"}, _snap(),
+        {"state": "play", "lastloadedplaylist": "jazz"},
+        {"id": "1"},
+        _snap(),
     )
     (arg,), _ = bridge.playlists.update_active_playlist.call_args
     assert arg[1] == "jazz"
@@ -1222,6 +1275,7 @@ def test_apply_no_last_loaded_playlist_is_inactive() -> None:
 
 
 # --- _uri_schemes / _decoder_mime_types ------------------------------------
+
 
 def _schemes_bridge(*, music_dir, url_handlers):
     bridge = MpdMprisBridge.__new__(MpdMprisBridge)

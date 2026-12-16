@@ -34,14 +34,19 @@ def test_parser_defaults() -> None:
 
 
 def test_parser_flags() -> None:
-    args = build_parser().parse_args([
-        "-v",
-        "--use-journal",
-        "--no-reconnect",
-        "-H", "192.0.2.10",
-        "-p", "6601",
-        "--music-dir", "/srv/music",
-    ])
+    args = build_parser().parse_args(
+        [
+            "-v",
+            "--use-journal",
+            "--no-reconnect",
+            "-H",
+            "192.0.2.10",
+            "-p",
+            "6601",
+            "--music-dir",
+            "/srv/music",
+        ]
+    )
     assert args.verbose is True
     assert args.use_journal is True
     assert args.no_reconnect is True
@@ -59,14 +64,7 @@ def test_read_config_missing_file_uses_defaults(tmp_path: Path) -> None:
 
 def test_read_config_parses_ini(tmp_path: Path) -> None:
     p = tmp_path / "mpd2mpris.conf"
-    p.write_text(
-        "[Connection]\n"
-        "host = mpd.example\n"
-        "port = 6600\n"
-        "\n"
-        "[Library]\n"
-        "music_dir = /srv/music\n"
-    )
+    p.write_text("[Connection]\nhost = mpd.example\nport = 6600\n\n[Library]\nmusic_dir = /srv/music\n")
     cfg = read_config(str(p))
     assert cfg.get("Connection", "host") == "mpd.example"
     assert cfg.getint("Connection", "port") == 6600
@@ -92,6 +90,7 @@ def test_read_config_honours_xdg_config_home(tmp_path: Path, monkeypatch) -> Non
 
 
 # --- _resolve_music_dir ----------------------------------------------------
+
 
 def test_resolve_music_dir_from_cli(tmp_path: Path) -> None:
     args = _ns(music_dir=str(tmp_path))
@@ -150,6 +149,7 @@ def test_resolve_music_dir_unset_returns_none() -> None:
 
 # --- _resolve_cdprev -------------------------------------------------------
 
+
 def test_resolve_cdprev_default_false() -> None:
     assert _resolve_cdprev(configparser.ConfigParser()) is False
 
@@ -161,6 +161,7 @@ def test_resolve_cdprev_explicit_true() -> None:
 
 
 # --- _resolve_cover_list ---------------------------------------------------
+
 
 def test_resolve_cover_list_default_empty() -> None:
     cfg = configparser.ConfigParser()
@@ -182,6 +183,7 @@ def test_resolve_cover_list_normalises_separators_and_case() -> None:
 
 
 # --- _resolve_mympd_uri ----------------------------------------------------
+
 
 def test_resolve_mympd_uri_default_none() -> None:
     assert _resolve_mympd_uri(configparser.ConfigParser()) is None
