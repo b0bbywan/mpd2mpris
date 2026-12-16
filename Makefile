@@ -57,6 +57,7 @@ lint: lint-ruff lint-mypy
 
 lint-ruff:
 	ruff check mpd2mpris/ tests/
+	ruff format --check mpd2mpris/ tests/
 
 lint-mypy:
 	mypy mpd2mpris/
