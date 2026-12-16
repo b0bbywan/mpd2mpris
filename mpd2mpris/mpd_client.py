@@ -92,6 +92,7 @@ async def _fetch_config_raw(client: MPDClient) -> dict[str, str]:
     single-pair responses, dropping the data), so we reuse the lib's command
     queue with a dict-parsing callback.
     """
+
     def _parse_as_dict(client_: MPDClient, lines: list) -> dict[str, str]:
         return dict(client_._parse_pairs(lines))
 
@@ -129,9 +130,9 @@ def capabilities(commands: Iterable[str]) -> dict[str, bool]:
     """
     cmds = set(commands)
     return {
-        "idle": "idle" in cmds,                # 0.14
-        "single": "single" in cmds,            # 0.15
-        "albumart": "albumart" in cmds,        # 0.21
+        "idle": "idle" in cmds,  # 0.14
+        "single": "single" in cmds,  # 0.15
+        "albumart": "albumart" in cmds,  # 0.21
         "readpicture": "readpicture" in cmds,  # 0.22
         # Queue editing (TrackList CanEditTracks) — read-only permission
         # profiles expose none of these.

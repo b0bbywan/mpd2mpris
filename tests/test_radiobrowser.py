@@ -54,10 +54,12 @@ async def test_station_icon_literal_null_string(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_station_icon_skips_dead_favicon(monkeypatch) -> None:
     # First station's favicon 404s/isn't an image; fall through to the next.
-    payload = json.dumps([
-        {"name": "Dead", "favicon": "https://dead/favicon.ico"},
-        {"name": "Live", "favicon": "https://live/favicon.ico"},
-    ]).encode()
+    payload = json.dumps(
+        [
+            {"name": "Dead", "favicon": "https://dead/favicon.ico"},
+            {"name": "Live", "favicon": "https://live/favicon.ico"},
+        ]
+    ).encode()
     monkeypatch.setattr("mpd2mpris._http.get", lambda url: payload)
     monkeypatch.setattr("mpd2mpris._http.is_image", lambda url: url != "https://dead/favicon.ico")
     assert await radiobrowser.station_icon("http://stream") == "https://live/favicon.ico"
@@ -84,10 +86,12 @@ async def test_station_icon_non_list_payload(monkeypatch) -> None:
 async def test_station_icon_transient_is_image_error_falls_through(monkeypatch) -> None:
     # A transient HEAD failure on the first favicon must not abandon the scan;
     # the next station's valid favicon is still returned.
-    payload = json.dumps([
-        {"name": "Flaky", "favicon": "https://flaky/favicon.ico"},
-        {"name": "Live", "favicon": "https://live/favicon.ico"},
-    ]).encode()
+    payload = json.dumps(
+        [
+            {"name": "Flaky", "favicon": "https://flaky/favicon.ico"},
+            {"name": "Live", "favicon": "https://live/favicon.ico"},
+        ]
+    ).encode()
     monkeypatch.setattr("mpd2mpris._http.get", lambda url: payload)
 
     def _is_image(url: str) -> bool:

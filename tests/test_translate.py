@@ -32,20 +32,23 @@ def test_empty_song_returns_empty_dict() -> None:
 
 
 def test_basic_tags() -> None:
-    m = mpd_to_mpris({
-        "title": "Song",
-        "album": "Album",
-        "artist": "Artist",
-        "albumartist": "AA",
-        "composer": "C",
-        "genre": "Pop",
-        "id": "42",
-        "track": "3",
-        "disc": "2",
-        "duration": "245.123",
-        "date": "2023-06-15",
-        "file": "Artist/Album/03 - Song.mp3",
-    }, music_dir=Path("/srv/music"))
+    m = mpd_to_mpris(
+        {
+            "title": "Song",
+            "album": "Album",
+            "artist": "Artist",
+            "albumartist": "AA",
+            "composer": "C",
+            "genre": "Pop",
+            "id": "42",
+            "track": "3",
+            "disc": "2",
+            "duration": "245.123",
+            "date": "2023-06-15",
+            "file": "Artist/Album/03 - Song.mp3",
+        },
+        music_dir=Path("/srv/music"),
+    )
     assert m["xesam:title"].value == "Song"
     assert m["xesam:album"].value == "Album"
     assert m["xesam:artist"].value == ["Artist"]
@@ -101,10 +104,12 @@ def test_stream_name_fills_missing_title() -> None:
 
 
 def test_stream_name_fills_album_when_title_present() -> None:
-    m = mpd_to_mpris({
-        "name": "Radio Example",
-        "title": "Song - Artist",
-    })
+    m = mpd_to_mpris(
+        {
+            "name": "Radio Example",
+            "title": "Song - Artist",
+        }
+    )
     assert m["xesam:title"].value == "Song - Artist"
     assert m["xesam:album"].value == "Radio Example"
 
@@ -140,64 +145,81 @@ def test_first_handles_empty_list() -> None:
 
 # --- split_title ----------------------------------------------------------
 
-@pytest.mark.parametrize("title,expected", [
-    ("Mato - 1980 Dub", ("Mato", "1980 Dub")),
-    ("  Mato  -  1980 Dub  ", ("Mato", "1980 Dub")),   # trimmed
-    ("Artist - Track - With Dash", ("Artist", "Track - With Dash")),  # first sep only
-    ("Artist – Track", ("Artist", "Track")),           # en-dash
-    ("Artist — Track", ("Artist", "Track")),           # em-dash
-    ("Jean-Luc - Mon Titre", ("Jean-Luc", "Mon Titre")),  # hyphenated artist kept intact
-    ("Jean-Luc Ponty", None),                          # unspaced hyphen is not a separator
-    ("bare station name", None),                       # no separator
-    ("Artist - ", None),                               # empty track
-    (" - Track", None),                                # empty artist
-    ("", None),
-])
+
+@pytest.mark.parametrize(
+    "title,expected",
+    [
+        ("Mato - 1980 Dub", ("Mato", "1980 Dub")),
+        ("  Mato  -  1980 Dub  ", ("Mato", "1980 Dub")),  # trimmed
+        ("Artist - Track - With Dash", ("Artist", "Track - With Dash")),  # first sep only
+        ("Artist – Track", ("Artist", "Track")),  # en-dash
+        ("Artist — Track", ("Artist", "Track")),  # em-dash
+        ("Jean-Luc - Mon Titre", ("Jean-Luc", "Mon Titre")),  # hyphenated artist kept intact
+        ("Jean-Luc Ponty", None),  # unspaced hyphen is not a separator
+        ("bare station name", None),  # no separator
+        ("Artist - ", None),  # empty track
+        (" - Track", None),  # empty artist
+        ("", None),
+    ],
+)
 def test_split_title(title: str, expected: tuple[str, str] | None) -> None:
     assert split_title(title) == expected
 
 
 # --- artist_matches -------------------------------------------------------
 
-@pytest.mark.parametrize("query,candidate,expected", [
-    ("Bob Marley", "Bob Marley", True),
-    ("bob marley", "Bob  Marley!", True),              # case + punctuation folded
-    ("Bob Marley", "Bob Marley & The Wailers", True),  # query ⊂ candidate
-    ("Bob Marley & The Wailers", "Bob Marley", True),  # candidate ⊂ query
-    ("Bob Marley", "Peter Tosh", False),
-    ("", "Bob Marley", False),                         # empty never matches
-    ("Bob Marley", "", False),
-])
+
+@pytest.mark.parametrize(
+    "query,candidate,expected",
+    [
+        ("Bob Marley", "Bob Marley", True),
+        ("bob marley", "Bob  Marley!", True),  # case + punctuation folded
+        ("Bob Marley", "Bob Marley & The Wailers", True),  # query ⊂ candidate
+        ("Bob Marley & The Wailers", "Bob Marley", True),  # candidate ⊂ query
+        ("Bob Marley", "Peter Tosh", False),
+        ("", "Bob Marley", False),  # empty never matches
+        ("Bob Marley", "", False),
+    ],
+)
 def test_artist_matches(query: str, candidate: str, expected: bool) -> None:
     assert artist_matches(query, candidate) is expected
 
 
 # --- playback_status_from -------------------------------------------------
 
-@pytest.mark.parametrize("state,expected", [
-    ("play", "Playing"),
-    ("pause", "Paused"),
-    ("stop", "Stopped"),
-    ("", "Stopped"),
-    ("garbage", "Stopped"),
-])
+
+@pytest.mark.parametrize(
+    "state,expected",
+    [
+        ("play", "Playing"),
+        ("pause", "Paused"),
+        ("stop", "Stopped"),
+        ("", "Stopped"),
+        ("garbage", "Stopped"),
+    ],
+)
 def test_playback_status_from(state: str, expected: str) -> None:
     assert playback_status_from(state) == expected
 
 
 # --- loop_status_from -----------------------------------------------------
 
-@pytest.mark.parametrize("repeat,single,expected", [
-    (False, False, "None"),
-    (True, False, "Playlist"),
-    (True, True, "Track"),
-    (False, True, "None"),  # single without repeat doesn't loop
-])
+
+@pytest.mark.parametrize(
+    "repeat,single,expected",
+    [
+        (False, False, "None"),
+        (True, False, "Playlist"),
+        (True, True, "Track"),
+        (False, True, "None"),  # single without repeat doesn't loop
+    ],
+)
 def test_loop_status_from(repeat: bool, single: bool, expected: str) -> None:
     assert loop_status_from(repeat, single) == expected
 
 
 # --- parse_loop_flags -----------------------------------------------------
+
 
 def test_parse_loop_flags_both_off() -> None:
     assert parse_loop_flags({}) == (False, False)
@@ -217,6 +239,7 @@ def test_parse_loop_flags_zero_is_false() -> None:
 
 # --- parse_shuffle --------------------------------------------------------
 
+
 def test_parse_shuffle_on() -> None:
     assert parse_shuffle({"random": "1"}) is True
 
@@ -230,6 +253,7 @@ def test_parse_shuffle_missing() -> None:
 
 
 # --- parse_volume ---------------------------------------------------------
+
 
 def test_parse_volume_valid() -> None:
     assert parse_volume({"volume": "75"}) == 0.75
@@ -254,6 +278,7 @@ def test_parse_volume_garbage_means_no_change() -> None:
 
 # --- parse_elapsed --------------------------------------------------------
 
+
 def test_parse_elapsed_valid() -> None:
     assert parse_elapsed({"elapsed": "12.345"}) == 12.345
 
@@ -268,18 +293,15 @@ def test_parse_elapsed_garbage() -> None:
 
 # --- song_url -------------------------------------------------------------
 
+
 def test_song_url_relative_with_music_dir() -> None:
     song = {"file": "Artist/Album/Song.flac"}
-    assert song_url(song, Path("/srv/music"), ["http://"]) == (
-        "file:///srv/music/Artist/Album/Song.flac"
-    )
+    assert song_url(song, Path("/srv/music"), ["http://"]) == ("file:///srv/music/Artist/Album/Song.flac")
 
 
 def test_song_url_http_passes_through() -> None:
     song = {"file": "http://stream.example/live.mp3"}
-    assert song_url(song, Path("/srv/music"), ["http://"]) == (
-        "http://stream.example/live.mp3"
-    )
+    assert song_url(song, Path("/srv/music"), ["http://"]) == ("http://stream.example/live.mp3")
 
 
 def test_song_url_no_music_dir_returns_raw() -> None:
@@ -293,12 +315,11 @@ def test_song_url_empty_song() -> None:
 
 def test_song_url_url_encodes_specials() -> None:
     song = {"file": "Artist/Album 01/Song #1.flac"}
-    assert song_url(song, Path("/srv/music"), ["http://"]) == (
-        "file:///srv/music/Artist/Album%2001/Song%20%231.flac"
-    )
+    assert song_url(song, Path("/srv/music"), ["http://"]) == ("file:///srv/music/Artist/Album%2001/Song%20%231.flac")
 
 
 # --- track ids --------------------------------------------------------------
+
 
 def test_track_id_from_songid() -> None:
     assert track_id("42") == "/org/mpris/MediaPlayer2/Track/42"
@@ -323,16 +344,27 @@ def test_songid_from_non_numeric() -> None:
 
 # --- to_mpd_uri -------------------------------------------------------------
 
+
 def test_to_mpd_uri_file_under_music_dir() -> None:
-    assert to_mpd_uri(
-        "file:///srv/music/Artist/Album/Song.flac", Path("/srv/music"), ["http://"],
-    ) == "Artist/Album/Song.flac"
+    assert (
+        to_mpd_uri(
+            "file:///srv/music/Artist/Album/Song.flac",
+            Path("/srv/music"),
+            ["http://"],
+        )
+        == "Artist/Album/Song.flac"
+    )
 
 
 def test_to_mpd_uri_unquotes_specials() -> None:
-    assert to_mpd_uri(
-        "file:///srv/music/Album%2001/Song%20%231.flac", Path("/srv/music"), ["http://"],
-    ) == "Album 01/Song #1.flac"
+    assert (
+        to_mpd_uri(
+            "file:///srv/music/Album%2001/Song%20%231.flac",
+            Path("/srv/music"),
+            ["http://"],
+        )
+        == "Album 01/Song #1.flac"
+    )
 
 
 def test_to_mpd_uri_file_outside_library_rejected() -> None:
@@ -360,13 +392,17 @@ def test_to_mpd_uri_roundtrips_song_url() -> None:
 
 # --- playlist ids ------------------------------------------------------------
 
-@pytest.mark.parametrize("name", [
-    "jazz",
-    "jazz 2024",
-    "Été à Paris",          # multi-byte UTF-8
-    "under_score",          # "_" itself must escape reversibly
-    "100% dub!",
-])
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "jazz",
+        "jazz 2024",
+        "Été à Paris",  # multi-byte UTF-8
+        "under_score",  # "_" itself must escape reversibly
+        "100% dub!",
+    ],
+)
 def test_playlist_id_roundtrip(name: str) -> None:
     pid = playlist_id(name)
     assert pid.startswith("/org/mpris/MediaPlayer2/Playlist/")

@@ -19,6 +19,7 @@ from mpd2mpris.translate import first, normalize
 
 try:
     import musicbrainzngs
+
     # musicbrainzngs logs every HTTP request and XML-parser quirk at INFO;
     # quiet it so our own debug output stays readable.
     logging.getLogger("musicbrainzngs").setLevel(logging.WARNING)
@@ -59,6 +60,8 @@ def _token_set_ratio(a: str, b: str) -> float:
     combined1 = f"{sect} {' '.join(sorted(t1 - t2))}".strip()
     combined2 = f"{sect} {' '.join(sorted(t2 - t1))}".strip()
     return max(_ratio(sect, combined1), _ratio(sect, combined2), _ratio(combined1, combined2))
+
+
 # Decorations to drop before comparing titles: "[ft. X]", "(feat Y)",
 # "feat. Z" and everything after — radio titles carry these, MB doesn't.
 _DECOR = re.compile(r"\[[^\]]*\]|\([^)]*\)|\b(?:feat|ft|featuring)\b.*", re.I)
@@ -90,10 +93,20 @@ def _title_matches(query: str, candidate: str) -> bool:
 
 # Secondary release-group types that aren't the canonical studio album —
 # their covers are usually absent or off (live bootlegs, comps, …).
-_SKIP_SECONDARY = frozenset({
-    "Compilation", "Live", "Demo", "Interview", "Soundtrack",
-    "Spokenword", "Audiobook", "Mixtape/Street", "DJ-mix", "Remix",
-})
+_SKIP_SECONDARY = frozenset(
+    {
+        "Compilation",
+        "Live",
+        "Demo",
+        "Interview",
+        "Soundtrack",
+        "Spokenword",
+        "Audiobook",
+        "Mixtape/Street",
+        "DJ-mix",
+        "Remix",
+    }
+)
 
 
 def _best_group(groups: list[dict]) -> dict | None:
@@ -145,7 +158,9 @@ def _resolve_blocking(q_artist: str, q_track: str) -> tuple[str, str] | None:
     # coincidence never yields a cover.
     _ensure_useragent()
     result = musicbrainzngs.search_recordings(
-        artist=q_artist, recording=q_track, limit=_SEARCH_LIMIT,
+        artist=q_artist,
+        recording=q_track,
+        limit=_SEARCH_LIMIT,
     )
     recordings = result.get("recording-list") or []
     for rec in recordings:
@@ -160,8 +175,14 @@ def _resolve_blocking(q_artist: str, q_track: str) -> tuple[str, str] | None:
             return rec_artist, album
     if recordings:
         top = recordings[0]
-        logger.debug("musicbrainz: no confident match for %r / %r (closest: %r / %r, score %s)",
-                     q_artist, q_track, top.get("artist-credit-phrase"), top.get("title"), top.get("ext:score"))
+        logger.debug(
+            "musicbrainz: no confident match for %r / %r (closest: %r / %r, score %s)",
+            q_artist,
+            q_track,
+            top.get("artist-credit-phrase"),
+            top.get("title"),
+            top.get("ext:score"),
+        )
     else:
         logger.debug("musicbrainz: no results for %r / %r", q_artist, q_track)
     return None

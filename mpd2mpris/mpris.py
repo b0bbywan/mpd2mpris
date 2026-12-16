@@ -129,13 +129,13 @@ class MediaPlayer2Player(ServiceInterface):
         self._shuffle = False
         self._metadata: dict = {}
         self._volume = 0.0
-        self._position = 0          # microseconds, int64
+        self._position = 0  # microseconds, int64
         # Capabilities — filled in from MPD state on every refresh.
         self._can_play = True
         self._can_pause = True
         self._can_go_next = True
         self._can_go_previous = True
-        self._can_seek = False      # flips True once we have mpris:length
+        self._can_seek = False  # flips True once we have mpris:length
         self._on_play = on_play
         self._on_pause = on_pause
         self._on_play_pause = on_play_pause
@@ -210,8 +210,7 @@ class MediaPlayer2Player(ServiceInterface):
     @LoopStatus.setter  # type: ignore[no-redef]
     def LoopStatus(self, val: "s") -> None:  # noqa: N802
         if val not in VALID_LOOP_STATUS:
-            raise DBusError("org.freedesktop.DBus.Error.InvalidArgs",
-                            f"LoopStatus {val!r} is not a valid value")
+            raise DBusError("org.freedesktop.DBus.Error.InvalidArgs", f"LoopStatus {val!r} is not a valid value")
         if self._on_loop_status_set:
             self._on_loop_status_set(val)
 
@@ -344,11 +343,15 @@ class MediaPlayer2Player(ServiceInterface):
         # and used as a baseline by Seeked emission in the daemon.
         self._position = int(position_us)
 
-    def update_capabilities(self, *, can_play: bool | None = None,
-                            can_pause: bool | None = None,
-                            can_go_next: bool | None = None,
-                            can_go_previous: bool | None = None,
-                            can_seek: bool | None = None) -> None:
+    def update_capabilities(
+        self,
+        *,
+        can_play: bool | None = None,
+        can_pause: bool | None = None,
+        can_go_next: bool | None = None,
+        can_go_previous: bool | None = None,
+        can_seek: bool | None = None,
+    ) -> None:
         changed: dict = {}
         if can_play is not None and can_play != self._can_play:
             self._can_play = can_play
@@ -515,7 +518,10 @@ class MediaPlayer2Playlists(ServiceInterface):
         if self._on_get_playlists is None:
             return []
         return self._on_get_playlists(
-            int(Index), int(MaxCount), str(Order), bool(ReverseOrder),
+            int(Index),
+            int(MaxCount),
+            str(Order),
+            bool(ReverseOrder),
         )
 
     # --- MPRIS signals -------------------------------------------------

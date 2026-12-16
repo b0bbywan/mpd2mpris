@@ -27,12 +27,14 @@ async def cover_url(base_url: str, stream_url: str) -> str | None:
 
 def _lookup_blocking(base_url: str, stream_url: str) -> str | None:
     endpoint = base_url.rstrip("/") + "/api/default"
-    body = json.dumps({
-        "jsonrpc": "2.0",
-        "id": 0,
-        "method": _METHOD,
-        "params": {"uri": stream_url},
-    }).encode()
+    body = json.dumps(
+        {
+            "jsonrpc": "2.0",
+            "id": 0,
+            "method": _METHOD,
+            "params": {"uri": stream_url},
+        }
+    ).encode()
     # Miss → JSON-RPC "error" object (no "result", or an explicit
     # "result": null); ``or {}`` collapses both to a clean None.
     image = (json.loads(_http.post(endpoint, body)).get("result") or {}).get("Image")

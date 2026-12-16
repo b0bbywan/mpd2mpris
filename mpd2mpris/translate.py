@@ -69,7 +69,7 @@ def songid_from(trackid: str) -> int | None:
     if not trackid.startswith(TRACK_ID_PREFIX):
         return None
     try:
-        return int(trackid[len(TRACK_ID_PREFIX):])
+        return int(trackid[len(TRACK_ID_PREFIX) :])
     except ValueError:
         return None
 
@@ -94,7 +94,7 @@ def playlist_name_from(playlist_path: str) -> str | None:
     Foreign or malformed paths (bad hex, invalid UTF-8) give ``None``."""
     if not playlist_path.startswith(PLAYLIST_ID_PREFIX):
         return None
-    encoded = playlist_path[len(PLAYLIST_ID_PREFIX):]
+    encoded = playlist_path[len(PLAYLIST_ID_PREFIX) :]
     if not encoded:
         return None
     raw = bytearray()
@@ -104,7 +104,7 @@ def playlist_name_from(playlist_path: str) -> str | None:
             if i + 3 > len(encoded):
                 return None
             try:
-                raw.append(int(encoded[i + 1:i + 3], 16))
+                raw.append(int(encoded[i + 1 : i + 3], 16))
             except ValueError:
                 return None
             i += 3
@@ -272,16 +272,17 @@ def mpd_to_mpris(
         out[key] = Variant(sig, val)
 
     # --- string tags --------------------------------------------------
-    for mpd_key, mpris_key in (("title", "xesam:title"),
-                               ("album", "xesam:album")):
+    for mpd_key, mpris_key in (("title", "xesam:title"), ("album", "xesam:album")):
         if mpd_key in song:
             setv(mpris_key, "s", first(song[mpd_key]))
 
     # --- list-valued tags --------------------------------------------
-    for mpd_key, mpris_key in (("artist", "xesam:artist"),
-                               ("albumartist", "xesam:albumArtist"),
-                               ("composer", "xesam:composer"),
-                               ("genre", "xesam:genre")):
+    for mpd_key, mpris_key in (
+        ("artist", "xesam:artist"),
+        ("albumartist", "xesam:albumArtist"),
+        ("composer", "xesam:composer"),
+        ("genre", "xesam:genre"),
+    ):
         if mpd_key in song:
             setv(mpris_key, "as", _to_list(song[mpd_key]))
 

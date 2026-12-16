@@ -100,7 +100,8 @@ _TRACKLIST_DIFF_MAX = 10
 
 
 def _diff_queue(
-    old_ids: list[str], new_ids: list[str],
+    old_ids: list[str],
+    new_ids: list[str],
 ) -> tuple[list[tuple[str, str | None]], list[str]] | None:
     """Diff two queue-id sequences into TrackList signals. Returns
     ``(added, removed)`` when the change is small and order-preserving:
@@ -116,11 +117,7 @@ def _diff_queue(
         return None
     if [i for i in old_ids if i in new_set] != [i for i in new_ids if i in old_set]:
         return None
-    added = [
-        (sid, new_ids[idx - 1] if idx else None)
-        for idx, sid in enumerate(new_ids)
-        if sid in added_ids
-    ]
+    added = [(sid, new_ids[idx - 1] if idx else None) for idx, sid in enumerate(new_ids) if sid in added_ids]
     return added, removed
 
 
@@ -443,16 +440,16 @@ class MpdMprisBridge:
         # Answered from the cached queue; ids no longer in it are
         # omitted, per spec ("can be left out ... considered invalid").
         by_path = {track_id(s["id"]): s for s in self._queue if "id" in s}
-        return [
-            mpd_to_mpris(by_path[tid], self.music_dir, self.url_handlers)
-            for tid in trackids
-            if tid in by_path
-        ]
+        return [mpd_to_mpris(by_path[tid], self.music_dir, self.url_handlers) for tid in trackids if tid in by_path]
 
     # --- Playlists callbacks ----------------------------------------------
 
     def on_get_playlists(
-        self, index: int, max_count: int, order: str, reverse: bool,
+        self,
+        index: int,
+        max_count: int,
+        order: str,
+        reverse: bool,
     ) -> list:
         entries = [
             (first(p["playlist"]), first(p.get("last-modified", "")))
@@ -465,10 +462,7 @@ class MpdMprisBridge:
             entries.sort(key=lambda e: e[0].casefold())
         if reverse:
             entries.reverse()
-        return [
-            [playlist_id(name), name, ""]
-            for name, _ in entries[index:index + max_count]
-        ]
+        return [[playlist_id(name), name, ""] for name, _ in entries[index : index + max_count]]
 
     def on_playlist_activate(self, playlist_path: str) -> None:
         name = playlist_name_from(playlist_path)

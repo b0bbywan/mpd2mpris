@@ -46,8 +46,7 @@ def _lookup_blocking(stream_url: str) -> str | None:
             error = error or e
             continue
         if not ok:
-            logger.debug("radiobrowser: %r favicon %s dead/not an image, skipping",
-                         station.get("name"), favicon)
+            logger.debug("radiobrowser: %r favicon %s dead/not an image, skipping", station.get("name"), favicon)
             continue
         logger.debug("radiobrowser: %r favicon %s", station.get("name"), favicon)
         return favicon
